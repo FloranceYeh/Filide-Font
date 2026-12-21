@@ -72,8 +72,8 @@
       outline-offset: 2px;
     }
     .dot-bg {
-      background-image: radial-gradient(var(--grid-line) 1px, transparent 1px);
-      background-size: 16px 16px;
+      background-image: radial-gradient(var(--grid-line) var(--dot-radius, 1px), transparent var(--dot-radius, 1px));
+      background-size: var(--dot-grid-size, 16px) var(--dot-grid-size, 16px);
     }
     input[type="range"] {
       accent-color: var(--accent);
@@ -137,7 +137,7 @@
       </div>
 
       <!-- Canvas Display Area -->
-      <div class="p-4 sm:p-6 dot-bg overflow-x-auto min-h-[150px] flex flex-col justify-center">
+      <div id="previewCanvas" class="p-4 sm:p-6 dot-bg overflow-x-auto min-h-[150px] flex flex-col justify-center">
         <div id="previewContainer" class="space-y-2 select-none"></div>
       </div>
 
@@ -1179,6 +1179,10 @@ a === b && a !== 0  ~>  <~  ~~>
       const lines = (state.text || "").split("\n");
       const heightPx = state.size;
       const cellWpx = state.size * 0.5;
+      const zoom = state.size / 40;
+      const canvas = document.getElementById("previewCanvas");
+      canvas.style.setProperty("--dot-grid-size", `${16 * zoom}px`);
+      canvas.style.setProperty("--dot-radius", `${zoom}px`);
       const stroke = state.stroke;
       const color = activeStrokeColor();
 
