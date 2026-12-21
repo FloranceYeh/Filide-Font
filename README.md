@@ -20,6 +20,7 @@
 FilideFont/
 ├── VERSION                          # 统一版本源（1.0）
 ├── README.md                        # 说明文档
+├── LICENSE                          # GNU GPL v3 许可证
 ├── requirements.txt                 # Python 依赖清单
 ├── .gitignore                       # Git 忽略规则
 ├── FilideFont-Regular.ttf           # 构建输出（318 个字形）
@@ -116,3 +117,7 @@ python3 scripts/render_readme_images.py
 - 在顶部文本框输入任意代码或符号，实时观察连字与无限延伸效果。
 - 通过滑块自由调节 **字号**、**线宽**、**字距**、**颜色**，并支持一键开关 **连字** 与 **网格参考线**。
 - 点击下方任意 **字符卡片** 可打开放大检查器查看基准线、中心线、路径数据，并支持复制或下载单字 SVG；点击 **连字卡片** 可直接复制该连字的 SVG 代码。
+
+## 许可证
+
+Filide Font 按 GNU General Public License v3.0（GPL-3.0-only）授权。许可证全文见 [LICENSE](LICENSE)。

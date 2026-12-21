@@ -12,6 +12,7 @@ INCLUDE_DIRS = [".github", "src", "scripts", "images"]
 INCLUDE_FILES = [
     "VERSION",
     "README.md",
+    "LICENSE",
     "requirements.txt",
     ".gitignore",
     "filide-font-specimen.html",

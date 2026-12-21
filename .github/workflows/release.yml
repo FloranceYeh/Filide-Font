@@ -29,11 +29,10 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Build font and package into dist/
+      - name: Build font
         run: |
           node scripts/sync_overrides.mjs
           python scripts/build.py
-          python scripts/package.py
 
       - name: Verify font version and glyph table
         run: |
@@ -55,6 +54,5 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            LICENSE
             dist/FilideFont-Regular.ttf
-            filide-font-specimen.html
-            dist/FilideFont-package.zip
