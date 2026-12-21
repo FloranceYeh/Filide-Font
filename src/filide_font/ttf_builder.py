@@ -84,7 +84,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     fb.setupNameTable({
         "familyName": "Filide Font",
         "styleName": "Regular",
-        "uniqueFontIdentifier": "FilideFont-Regular-2.0",
+        "uniqueFontIdentifier": "FilideFont-Regular-1.0.2",
         "fullName": "Filide Font Regular",
         "psName": "FilideFont-Regular",
         "version": FONT_VERSION_STR,
@@ -112,13 +112,19 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
         },
         achVendID="FILD",
     )
-    fb.setupPost(isFixedPitch=1, italicAngle=0.0, underlinePosition=-100, underlineThickness=65)
+    fb.setupPost(isFixedPitch=0, italicAngle=0.0, underlinePosition=-100, underlineThickness=65)
 
     # OpenType GSUB:
     # 1. Contextual infinite-length chaining rules FIRST (for 5+ hyphens, equals, underscores, hashes, tildes)
     # 2. Exact Fira Code named ligatures (longest-first)
     # Exclude pure-repeat sequences that conflict with contextual chaining from rigid length caps
-    skip_rigid = {"--", "---", "==", "___", "##", "###", "####"}
+    # Universal 3-step OpenType contextual chaining architecture (length-independent, zero lookahead limits):
+    #   Pass 1 (*_mark_mid):  Mark every non-terminal char in a rail run as *_mid
+    #   Pass 2 (*_mark_end):  Mark every terminal raw char preceded by *_mid as *_end
+    #   Pass 3 (*_mark_start): Mark every *_mid with no left neighbor in (*_start | *_mid) as *_start
+    #   Pass 4 (collapse_exact): Restore exact handcrafted ligatures (e.g. === -> 3-bar, <= -> ⩽, >= -> ⩾)
+    # This eliminates finite lookahead failures on arbitrary chains (===#, #====, ===##, ==@==, ----->, etc.).
+    skip_rigid = {"--", "---", "___", "##", "###", "####", "~~", "==", "===", "=>", "<=", ">=", "!=", ":=", "|=", "/=", "#=", "-|", "|-", "->", "<-", "-~", "~-", "~@", "=@", "@=", "-@", "@-", "_@", "@_"}
     exact_rules = []
     for seq in lig_sorted:
         if seq in skip_rigid:
@@ -127,142 +133,212 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
         exact_rules.append(f"  sub {src_names} by {lig_glyph_name(seq)};")
     exact_block = "\n".join(exact_rules)
 
+    def make_3step(name, pairs, anchor_ch, extra_start_guards="", extra_mid_rules=""):
+        # pairs: list of (unicode_name, stem) e.g. [("uni003D", "equal"), ("uni0023", "hash_e")]
+        raw_all = " ".join(u for u, _ in pairs)
+        other_pairs = [(u, s) for u, s in pairs if u != anchor_ch]
+        mid_all = " ".join(f"{s}_mid" for _, s in pairs)
+        start_all = " ".join(f"{s}_start" for _, s in pairs)
+        anchor_stem = dict(pairs)[anchor_ch]
+
+        s1_lines = [f"  @RAW = [{raw_all}];", f"  @MID = [{mid_all}];"]
+        if extra_start_guards:
+            s1_lines.append(extra_start_guards.rstrip())
+        # Anchor followed by any rail char
+        s1_lines.append(f"  sub {anchor_ch}' @RAW by {anchor_stem}_mid;")
+        # Any non-anchor followed by anchor (starts chains like #===, @==, <===, /___)
+        for u, s in other_pairs:
+            s1_lines.append(f"  sub {u}' {anchor_ch} by {s}_mid;")
+        # Any non-anchor already inside a run (preceded by @MID) and followed by any @RAW (handles ===##, --||--, etc.)
+        for u, s in other_pairs:
+            s1_lines.append(f"  sub @MID {u}' @RAW by {s}_mid;")
+        # Any non-anchor followed by non-anchor + anchor (handles ##===, ==##, etc. at left edge)
+        if other_pairs:
+            other_raw = " ".join(u for u, _ in other_pairs)
+            s1_lines.append(f"  @OTH = [{other_raw}];")
+            for u, s in other_pairs:
+                s1_lines.append(f"  sub {u}' @OTH {anchor_ch} by {s}_mid;")
+        if extra_mid_rules:
+            s1_lines.append(extra_mid_rules.rstrip())
+
+        s2_lines = [f"  @MID = [{mid_all}];"]
+        for u, s in pairs:
+            s2_lines.append(f"  sub @MID {u}' by {s}_end;")
+
+        s3_lines = [f"  @OPEN = [{start_all} {mid_all}];"]
+        s3_lines.append(f"  ignore sub @OPEN [{mid_all}]';")
+        for _, s in pairs:
+            s3_lines.append(f"  sub {s}_mid' by {s}_start;")
+
+        return (
+            f"lookup {name}_mid {{\n" + "\n".join(s1_lines) + f"\n}} {name}_mid;\n\n"
+            f"lookup {name}_end {{\n" + "\n".join(s2_lines) + f"\n}} {name}_end;\n\n"
+            f"lookup {name}_start {{\n" + "\n".join(s3_lines) + f"\n}} {name}_start;\n"
+        )
+
+    eq_pairs = [
+        ("uni003D", "equal"), ("uni003C", "less_e"), ("uni003E", "greater_e"),
+        ("uni007C", "bar_e"), ("uni002B", "plus_e"), ("uni002F", "slash_e"),
+        ("uni005C", "bslash_e"), ("uni003A", "colon_e"), ("uni0021", "exclam_e"),
+        ("uni0023", "hash_e"), ("uni0040", "at_e"),
+    ]
+    hy_pairs = [
+        ("uni002D", "hyphen"), ("uni003C", "less_h"), ("uni003E", "greater_h"),
+        ("uni007C", "bar_h"), ("uni002B", "plus_h"), ("uni002F", "slash_h"),
+        ("uni005C", "bslash_h"), ("uni007E", "tilde_h"), ("uni0040", "at_h"),
+    ]
+    un_pairs = [
+        ("uni005F", "under"), ("uni007C", "bar_u"), ("uni002F", "slash_u"),
+        ("uni005C", "bslash_u"), ("uni0040", "at_u"), ("uni0023", "hash_u"),
+    ]
+
+    eq_guards = ""
+    hy_guards = (
+        "  # Protect HTML comment open <!--\n"
+        "  ignore sub uni003C uni0021 uni002D' uni002D;\n"
+        "  ignore sub uni003C uni0021 uni002D uni002D';\n"
+        "  # Keep pure 2-char ~- handled cleanly and avoid swallowing ~|~ / ~~|\n"
+        "  ignore sub uni007E uni007C' uni007E;\n"
+    )
+
+    eq_fea = make_3step("eq", eq_pairs, "uni003D", extra_start_guards=eq_guards)
+    hy_fea = make_3step("hy", hy_pairs, "uni002D", extra_start_guards=hy_guards)
+    un_fea = make_3step("un", un_pairs, "uni005F")
+
     fea_code = f"""
 languagesystem DFLT dflt;
 languagesystem latn dflt;
+
+lookup exact_pre {{
+  # Exact multi-char sequences that should NEVER be swallowed by rail chains
+  sub uni003C uni0021 uni002D uni002D by liga_003C_0021_002D_002D;
+  sub uni0023 uni005F uni0028 by liga_0023_005F_0028;
+  sub uni0023 uni007B uni007D by liga_0023_007B_007D;
+  sub uni0023 uni0028 by liga_0023_0028;
+  sub uni0028 uni0023 by liga_0028_0023;
+  sub uni0023 uni0029 by liga_0023_0029;
+  sub uni0023 uni005B by liga_0023_005B;
+  sub uni005D uni0023 by liga_005D_0023;
+  sub uni0023 uni007B by liga_0023_007B;
+  sub uni0023 uni0021 by liga_0023_0021;
+  sub uni0023 uni003A by liga_0023_003A;
+  sub uni0023 uni003F by liga_0023_003F;
+}} exact_pre;
+
+{eq_fea}
+{hy_fea}
+{un_fea}
+
+lookup ti_chain {{
+  @T_RAW = [uni007E uni003C uni003E uni007C uni002B uni002F uni005C uni0040];
+  @T_BAR = [uni007C uni002B uni002F uni005C uni0040];
+  @T_OPEN = [tilde_tile less_t_start less_t_mid greater_t_start greater_t_mid bar_t_start bar_t_mid plus_t_start plus_t_mid slash_t_start slash_t_mid bslash_t_start bslash_t_mid at_t_start at_t_mid];
+
+  # Continuation (single left-to-right pass with smooth C1 glide tiles)
+  sub @T_OPEN uni007E' by tilde_tile;
+  sub @T_OPEN uni003C' @T_RAW by less_t_mid;
+  sub @T_OPEN uni003E' @T_RAW by greater_t_mid;
+  sub @T_OPEN uni007C' @T_RAW by bar_t_mid;
+  sub @T_OPEN uni002B' @T_RAW by plus_t_mid;
+  sub @T_OPEN uni002F' @T_RAW by slash_t_mid;
+  sub @T_OPEN uni005C' @T_RAW by bslash_t_mid;
+  sub @T_OPEN uni0040' @T_RAW by at_t_mid;
+
+  # Termination (smooth glide into arrowhead or barrier — zero flat stub)
+  sub @T_OPEN uni003C' by less_t_end;
+  sub @T_OPEN uni003E' by greater_t_end;
+  sub @T_OPEN uni007C' by bar_t_end;
+  sub @T_OPEN uni002B' by plus_t_end;
+  sub @T_OPEN uni002F' by slash_t_end;
+  sub @T_OPEN uni005C' by bslash_t_end;
+  sub @T_OPEN uni0040' by at_t_end;
+
+  # Start (keeps standalone tilde/slash, slash/tilde, tilde/bar, and bar/tilde combinations unligatured)
+  sub uni003C' uni007E @T_RAW by less_t_start;
+  sub uni003E' uni007E @T_RAW by greater_t_start;
+  sub uni007E' [uni007E tilde_h_start] by tilde_tile;
+  sub uni007E' uni0040 by tilde_tile;
+  sub uni0040' uni007E by at_t_start;
+  sub uni007E' @T_BAR @T_RAW by tilde_tile;
+  sub uni007E' [uni003C uni003E] @T_RAW by tilde_tile;
+  sub uni007C' uni007E @T_RAW by bar_t_start;
+  sub uni002B' uni007E @T_RAW by plus_t_start;
+  sub uni002F' uni007E @T_RAW by slash_t_start;
+  sub uni005C' uni007E @T_RAW by bslash_t_start;
+}} ti_chain;
+
+lookup tilde_before_hy {{
+  # Only the '~' directly touching '-' transitions wave <-> flat;
+  # every other '~' in the run stays a clean full-amplitude tilde_tile!
+  sub [tilde_tile tilde_h_start tilde_h_from_wave] tilde_h_mid' [hyphen_mid hyphen_end] by tilde_h_from_wave;
+  sub [tilde_h_start tilde_h_from_wave] tilde_h_mid' by tilde_tile;
+  sub tilde_h_start' [tilde_h_mid tilde_h_from_wave tilde_tile] by tilde_tile;
+  sub tilde_tile tilde_h_start' by tilde_h_from_wave;
+  sub [hyphen_start hyphen_mid] tilde_h_mid' [tilde_h_mid tilde_h_end tilde_tile] by tilde_h_end;
+  sub [tilde_h_end tilde_tile] tilde_h_end' by tilde_tile;
+}} tilde_before_hy;
+
+lookup tilde_at_phase {{
+  # Match HTML specimen's exact 0.75-phase horizontal trough tangent at y = YC + 2.0 into/out of '@'
+  sub tilde_tile' [at_t_mid at_t_end] by tilde_to_at;
+  sub [at_t_start at_t_mid] tilde_tile' by tilde_from_at;
+}} tilde_at_phase;
+
+lookup hash_chain {{
+  sub [hash_start hash_mid] uni0023' uni0023 by hash_mid;
+  sub [hash_start hash_mid] uni0023' by hash_end;
+  sub uni0023' uni0023 by hash_start;
+}} hash_chain;
+
+lookup collapse_exact {{
+  # Restore exact handcrafted static glyphs ONLY when the run is isolated at exact length 2 or 3
+  sub equal_start equal_mid equal_end by liga_003D_003D_003D;
+  sub equal_start equal_end by liga_003D_003D;
+  sub less_e_start equal_end by liga_003C_003D;
+  sub greater_e_start equal_end by liga_003E_003D;
+  sub exclam_e_start equal_mid equal_end by liga_0021_003D_003D;
+  sub exclam_e_start equal_end by liga_0021_003D;
+  sub colon_e_start equal_end by liga_003A_003D;
+  sub slash_e_start equal_end by liga_002F_003D;
+  sub hash_e_start equal_end by liga_0023_003D;
+  sub bar_e_start equal_end by liga_007C_003D;
+  sub equal_start greater_e_end by liga_003D_003E;
+  sub hyphen_start greater_h_end by liga_002D_003E;
+  sub less_h_start hyphen_end by liga_003C_002D;
+  sub hyphen_start bar_h_end by liga_002D_007C;
+  sub bar_h_start hyphen_end by liga_007C_002D;
+}} collapse_exact;
 
 lookup exact_ligas {{
 {exact_block}
 }} exact_ligas;
 
-lookup hyphen_chain {{
-  sub uni002D' uni002D by hyphen_start;
-  sub [hyphen_start hyphen_mid] uni002D' uni002D by hyphen_mid;
-  sub [hyphen_start hyphen_mid] uni002D' by hyphen_end;
-}} hyphen_chain;
-
-lookup equal_chain {{
-  ignore sub uni003D' uni003D uni003D;
-  sub uni003D' uni003D by equal_start;
-  sub [equal_start equal_mid] uni003D' uni003D by equal_mid;
-  sub [equal_start equal_mid] uni003D' by equal_end;
-}} equal_chain;
-
-lookup under_chain {{
-  sub uni005F' uni005F by under_start;
-  sub [under_start under_mid] uni005F' uni005F by under_mid;
-  sub [under_start under_mid] uni005F' by under_end;
-}} under_chain;
-
-lookup hash_chain {{
-  sub uni0023' uni0023 by hash_start;
-  sub [hash_start hash_mid] uni0023' uni0023 by hash_mid;
-  sub [hash_start hash_mid] uni0023' by hash_end;
-}} hash_chain;
-
-lookup tilde_chain {{
-  sub uni007E' uni007E by tilde_tile;
-  sub tilde_tile uni007E' by tilde_tile;
-}} tilde_chain;
+feature calt {{
+  lookup exact_pre;
+  lookup eq_mid;
+  lookup eq_end;
+  lookup eq_start;
+  lookup hy_mid;
+  lookup hy_end;
+  lookup hy_start;
+  lookup un_mid;
+  lookup un_end;
+  lookup un_start;
+  lookup ti_chain;
+  lookup tilde_before_hy;
+  lookup tilde_at_phase;
+  lookup hash_chain;
+  lookup collapse_exact;
+  lookup exact_ligas;
+}} calt;
 
 feature liga {{
+  lookup exact_pre;
   lookup exact_ligas;
 }} liga;
-
-lookup combinative_tilde {{
-  @TILDE_ALL = [uni007E tilde_tile bar_t_start bar_t_mid bar_t_end plus_t_start plus_t_mid plus_t_end slash_t_start slash_t_mid slash_t_end bslash_t_start bslash_t_mid bslash_t_end];
-  @T_MID = [uni007E uni007C uni002B uni002F uni005C];
-  sub uni007C' @TILDE_ALL by bar_t_start;
-  sub uni002B' @TILDE_ALL by plus_t_start;
-  sub uni002F' @TILDE_ALL by slash_t_start;
-  sub uni005C' @TILDE_ALL by bslash_t_start;
-  sub @TILDE_ALL uni007C' @T_MID by bar_t_mid;
-  sub @TILDE_ALL uni002B' @T_MID by plus_t_mid;
-  sub @TILDE_ALL uni002F' @T_MID by slash_t_mid;
-  sub @TILDE_ALL uni005C' @T_MID by bslash_t_mid;
-  sub @TILDE_ALL uni007C' by bar_t_end;
-  sub @TILDE_ALL uni002B' by plus_t_end;
-  sub @TILDE_ALL uni002F' by slash_t_end;
-  sub @TILDE_ALL uni005C' by bslash_t_end;
-}} combinative_tilde;
-
-lookup combinative_hyphen {{
-  @HYPHEN_ALL = [uni002D hyphen_start hyphen_mid hyphen_end less_h_start less_h_mid less_h_end greater_h_start greater_h_mid greater_h_end bar_h_start bar_h_mid bar_h_end plus_h_start plus_h_mid plus_h_end slash_h_start slash_h_mid slash_h_end bslash_h_start bslash_h_mid bslash_h_end tilde_h_start tilde_h_mid tilde_h_end];
-  @H_MID = [uni002D uni003C uni003E uni007C uni002B uni002F uni005C uni007E];
-  sub uni003C' @HYPHEN_ALL by less_h_start;
-  sub uni003E' @HYPHEN_ALL by greater_h_start;
-  sub uni007C' @HYPHEN_ALL by bar_h_start;
-  sub uni002B' @HYPHEN_ALL by plus_h_start;
-  sub uni002F' @HYPHEN_ALL by slash_h_start;
-  sub uni005C' @HYPHEN_ALL by bslash_h_start;
-  sub uni007E' @HYPHEN_ALL by tilde_h_start;
-  sub @HYPHEN_ALL uni003C' @H_MID by less_h_mid;
-  sub @HYPHEN_ALL uni003E' @H_MID by greater_h_mid;
-  sub @HYPHEN_ALL uni007C' @H_MID by bar_h_mid;
-  sub @HYPHEN_ALL uni002B' @H_MID by plus_h_mid;
-  sub @HYPHEN_ALL uni002F' @H_MID by slash_h_mid;
-  sub @HYPHEN_ALL uni005C' @H_MID by bslash_h_mid;
-  sub @HYPHEN_ALL uni007E' @H_MID by tilde_h_mid;
-  sub @HYPHEN_ALL uni002D' @H_MID by hyphen_mid;
-  sub @HYPHEN_ALL uni003C' by less_h_end;
-  sub @HYPHEN_ALL uni003E' by greater_h_end;
-  sub @HYPHEN_ALL uni007C' by bar_h_end;
-  sub @HYPHEN_ALL uni002B' by plus_h_end;
-  sub @HYPHEN_ALL uni002F' by slash_h_end;
-  sub @HYPHEN_ALL uni005C' by bslash_h_end;
-  sub @HYPHEN_ALL uni007E' by tilde_h_end;
-  sub @HYPHEN_ALL uni002D' by hyphen_end;
-}} combinative_hyphen;
-
-lookup combinative_equal {{
-  @EQUAL_ALL = [uni003D equal_start equal_mid equal_end less_e_start less_e_mid less_e_end less_e_flare_next greater_e_start greater_e_mid greater_e_end greater_e_flare_prev bar_e_start bar_e_mid bar_e_end plus_e_start plus_e_mid plus_e_end slash_e_start slash_e_mid slash_e_end colon_e_start colon_e_mid colon_e_end exclam_e_start exclam_e_mid exclam_e_end hash_e_start hash_e_mid hash_e_end bslash_e_start bslash_e_mid bslash_e_end];
-  @E_MID = [uni003D uni003C uni003E uni007C uni002B uni002F uni003A uni0021 uni0023 uni005C];
-  sub uni003C' @EQUAL_ALL by less_e_start;
-  sub uni003E' @EQUAL_ALL by greater_e_start;
-  sub uni007C' @EQUAL_ALL by bar_e_start;
-  sub uni002B' @EQUAL_ALL by plus_e_start;
-  sub uni002F' @EQUAL_ALL by slash_e_start;
-  sub uni005C' @EQUAL_ALL by bslash_e_start;
-  sub uni003A' @EQUAL_ALL by colon_e_start;
-  sub uni0021' @EQUAL_ALL by exclam_e_start;
-  sub uni0023' @EQUAL_ALL by hash_e_start;
-  sub @EQUAL_ALL uni003C' uni003C by less_e_flare_next;
-  sub uni003E uni003E' @EQUAL_ALL by greater_e_flare_prev;
-  sub @EQUAL_ALL uni003C' @E_MID by less_e_mid;
-  sub @EQUAL_ALL uni003E' @E_MID by greater_e_mid;
-  sub @EQUAL_ALL uni007C' @E_MID by bar_e_mid;
-  sub @EQUAL_ALL uni002B' @E_MID by plus_e_mid;
-  sub @EQUAL_ALL uni002F' @E_MID by slash_e_mid;
-  sub @EQUAL_ALL uni005C' @E_MID by bslash_e_mid;
-  sub @EQUAL_ALL uni003A' @E_MID by colon_e_mid;
-  sub @EQUAL_ALL uni0021' @E_MID by exclam_e_mid;
-  sub @EQUAL_ALL uni0023' @E_MID by hash_e_mid;
-  sub @EQUAL_ALL uni003D' @E_MID by equal_mid;
-  sub @EQUAL_ALL uni003C' by less_e_end;
-  sub @EQUAL_ALL uni003E' by greater_e_end;
-  sub @EQUAL_ALL uni007C' by bar_e_end;
-  sub @EQUAL_ALL uni002B' by plus_e_end;
-  sub @EQUAL_ALL uni002F' by slash_e_end;
-  sub @EQUAL_ALL uni005C' by bslash_e_end;
-  sub @EQUAL_ALL uni003A' by colon_e_end;
-  sub @EQUAL_ALL uni0021' by exclam_e_end;
-  sub @EQUAL_ALL uni0023' by hash_e_end;
-  sub @EQUAL_ALL uni003D' by equal_end;
-}} combinative_equal;
-
-feature calt {{
-  lookup exact_ligas;
-  lookup hyphen_chain;
-  lookup equal_chain;
-  lookup combinative_tilde;
-  lookup combinative_hyphen;
-  lookup combinative_equal;
-  lookup under_chain;
-  lookup hash_chain;
-  lookup tilde_chain;
-}} calt;
 """
     addOpenTypeFeaturesFromString(fb.font, fea_code)
+    fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     fb.font.save(out_ttf)
     print(f"Saved {out_ttf} with {len(glyph_order)} glyphs ({len(lig_sorted)} ligatures + {len(tiles)} infinite-chaining tiles).")
 
