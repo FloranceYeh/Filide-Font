@@ -17,12 +17,26 @@ def carc(cx, cy, r, start_deg, end_deg, steps=28):
     return pts
 
 
-def split_strokes_and_dots(polylines):
-    """Separate normal stroked paths from isolated dots (rendered as solid filled circles in SVG)."""
+def _is_fill(pl):
+    return isinstance(pl, tuple) and len(pl) == 2 and pl[0] == "FILL"
+
+
+def split_strokes_dots_fills(polylines):
+    """Separate stroked paths, isolated dots, and solid filled polygons for SVG export."""
     parts = []
     dots = []
+    fills = []
     for pl in polylines:
         if not pl:
+            continue
+        if _is_fill(pl):
+            pts = pl[1]
+            if len(pts) >= 3:
+                d = f"M {pts[0][0]:.2f} {pts[0][1]:.2f}"
+                for x, y in pts[1:]:
+                    d += f" L {x:.2f} {y:.2f}"
+                d += " Z"
+                fills.append(d)
             continue
         if len(pl) == 1 or (len(pl) == 2 and math.hypot(pl[0][0] - pl[1][0], pl[0][1] - pl[1][1]) < 0.05):
             dots.append([round(pl[0][0], 2), round(pl[0][1], 2)])
@@ -33,7 +47,13 @@ def split_strokes_and_dots(polylines):
         if math.hypot(pl[0][0] - pl[-1][0], pl[0][1] - pl[-1][1]) < 1e-3:
             d += " Z"
         parts.append(d)
-    return " ".join(parts), dots
+    return " ".join(parts), dots, fills
+
+
+def split_strokes_and_dots(polylines):
+    """Separate normal stroked paths from isolated dots (rendered as solid filled circles in SVG)."""
+    d, dots, _ = split_strokes_dots_fills(polylines)
+    return d, dots
 
 
 def svg_path_from_polylines(polylines):
@@ -41,9 +61,14 @@ def svg_path_from_polylines(polylines):
     return d
 
 
-
 def shift_pl(pls, dx=0.0, dy=0.0):
-    return [[(x + dx, y + dy) for (x, y) in pl] for pl in pls]
+    out = []
+    for pl in pls:
+        if _is_fill(pl):
+            out.append(("FILL", [(x + dx, y + dy) for (x, y) in pl[1]]))
+        else:
+            out.append([(x + dx, y + dy) for (x, y) in pl])
+    return out
 
 
 def polyline_to_font_geom(polylines, slant_deg=0.0, stroke_grid=None):
@@ -52,6 +77,20 @@ def polyline_to_font_geom(polylines, slant_deg=0.0, stroke_grid=None):
     shapes = []
     for pl in polylines:
         if not pl:
+            continue
+        if _is_fill(pl):
+            pts = pl[1]
+            if len(pts) < 3:
+                continue
+            pts_font = [
+                ((x + (BASELINE_Y - y) * shear) * SCALE, (BASELINE_Y - y) * SCALE)
+                for (x, y) in pts
+            ]
+            poly = Polygon(pts_font)
+            if not poly.is_valid:
+                poly = poly.buffer(0)
+            if not poly.is_empty:
+                shapes.append(poly)
             continue
         pts_font = [
             ((x + (BASELINE_Y - y) * shear) * SCALE, (BASELINE_Y - y) * SCALE)
@@ -83,4 +122,3 @@ def orient_ring(coords, ccw=True):
     if is_ccw != ccw:
         pts.reverse()
     return [(int(round(x)), int(round(y))) for x, y in pts]
-

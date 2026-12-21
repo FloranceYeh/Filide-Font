@@ -16,7 +16,7 @@ from filide_font import (
     build_font_with_ligatures,
     build_variable_font,
 )
-from filide_font.geometry import split_strokes_and_dots
+from filide_font.geometry import split_strokes_and_dots, split_strokes_dots_fills
 
 
 def main():
@@ -50,8 +50,11 @@ def main():
     # Export JSON metadata into dist/
     glyph_export = {}
     for ch, pls in glyphs.items():
-        d_str, dots = split_strokes_and_dots(pls)
-        glyph_export[ch] = {"d": d_str, "dots": dots}
+        d_str, dots, fills = split_strokes_dots_fills(pls)
+        entry = {"d": d_str, "dots": dots}
+        if fills:
+            entry["fills"] = fills
+        glyph_export[ch] = entry
     (DIST / "glyphs_data.json").write_text(
         json.dumps(glyph_export, ensure_ascii=False, indent=2), encoding="utf-8"
     )

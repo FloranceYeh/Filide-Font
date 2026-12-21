@@ -12,6 +12,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
 from .constants import ADVANCE_UNITS, BASELINE_Y, FONT_VERSION_STR, SCALE, STROKE_GRID, VERSION
+from .geometry import orient_ring
 from .ttf_builder import build_fea_code, lig_glyph_name
 
 # Fixed contour topology constants (must stay identical across all masters)
@@ -65,6 +66,18 @@ def polylines_to_vf_glyph(polylines, stroke_grid, slant_deg):
 
     for pl in polylines:
         if not pl:
+            continue
+        # Solid filled polygon (fixed vertex count across all masters)
+        if isinstance(pl, tuple) and len(pl) == 2 and pl[0] == "FILL":
+            pts = pl[1]
+            if len(pts) >= 3:
+                sheared = [_shear_pt(x, y, shear) for (x, y) in pts]
+                contour = orient_ring(sheared, ccw=False)
+                if len(contour) >= 3:
+                    pen.moveTo(contour[0])
+                    for pt in contour[1:]:
+                        pen.lineTo(pt)
+                    pen.closePath()
             continue
         # Decide dot vs stroke strictly on unsheared source polyline for identical topology
         if len(pl) == 1 or (

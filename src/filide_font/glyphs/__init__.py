@@ -1,13 +1,14 @@
-"""Glyph aggregator: 95 printable ASCII + Latin-1 Supplement + non-CJK symbols."""
+"""Glyph aggregator: 95 printable ASCII + Latin-1 Supplement + non-CJK symbols + Console UI."""
 
-from . import letters_upper, letters_lower, digits, symbols, latin_ext, symbols_ext
+from . import letters_upper, letters_lower, digits, symbols, latin_ext, symbols_ext, console_ui
 
 
 def build_all_glyphs():
-    """Return dict mapping character -> list of polylines."""
+    """Return dict mapping character -> list of polylines / ('FILL', pts)."""
     glyphs = {" ": []}
     for mod in (letters_upper, letters_lower, digits, symbols):
         glyphs.update(mod.build())
     glyphs.update(latin_ext.build(glyphs))
     glyphs.update(symbols_ext.build(glyphs))
+    glyphs.update(console_ui.build())
     return glyphs
