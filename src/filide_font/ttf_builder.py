@@ -38,124 +38,7 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_font_with_ligatures(
-    glyphs,
-    ligs,
-    tiles,
-    out_ttf,
-    *,
-    style_name="Regular",
-    slant_deg=0.0,
-    stroke_grid=None,
-):
-    is_italic = abs(slant_deg) > 1e-6 or style_name.lower() == "italic"
-    ps_style = style_name.replace(" ", "")
-    ps_name = f"FilideFont-{ps_style}"
-    ver_parts = VERSION.split(".")
-    ver_id = f"{VERSION}.0" if len(ver_parts) == 2 else VERSION
-
-    glyph_order = [".notdef"]
-    cmap = {}
-    tt_glyphs = {}
-    metrics = {}
-
-    notdef_pl = [[(2.6, 4.0), (9.4, 4.0), (9.4, 18.0), (2.6, 18.0), (2.6, 4.0)]]
-    tt_glyphs[".notdef"] = geom_to_tt_glyph(
-        polyline_to_font_geom(notdef_pl, slant_deg=slant_deg, stroke_grid=stroke_grid)
-    )
-    metrics[".notdef"] = (ADVANCE_UNITS, 0)
-
-    for ch in sorted(glyphs.keys(), key=ord):
-        code = ord(ch)
-        name = f"uni{code:04X}"
-        glyph_order.append(name)
-        cmap[code] = name
-        geom = polyline_to_font_geom(glyphs[ch], slant_deg=slant_deg, stroke_grid=stroke_grid)
-        tt_glyphs[name] = geom_to_tt_glyph(geom)
-        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
-        metrics[name] = (ADVANCE_UNITS, lsb)
-
-    # Single-cell connecting tiles (exact advance = 600)
-    for tname, pls in tiles.items():
-        glyph_order.append(tname)
-        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
-        tt_glyphs[tname] = geom_to_tt_glyph(geom)
-        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
-        metrics[tname] = (ADVANCE_UNITS, lsb)
-
-    # Multi-cell named ligatures
-    lig_sorted = sorted(ligs.keys(), key=lambda s: (-len(s), s))
-    for seq in lig_sorted:
-        name = lig_glyph_name(seq)
-        glyph_order.append(name)
-        geom = polyline_to_font_geom(ligs[seq], slant_deg=slant_deg, stroke_grid=stroke_grid)
-        tt_glyphs[name] = geom_to_tt_glyph(geom)
-        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
-        metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
-
-    fb = FontBuilder(1000, isTTF=True)
-    fb.setupGlyphOrder(glyph_order)
-    fb.setupCharacterMap(cmap)
-    fb.setupGlyf(tt_glyphs)
-    fb.setupHorizontalMetrics(metrics)
-    caret_run = int(round(1000 * math.tan(math.radians(slant_deg)))) if slant_deg else 0
-    fb.setupHorizontalHeader(
-        ascent=820,
-        descent=-230,
-        lineGap=150,
-        caretSlopeRise=1000,
-        caretSlopeRun=caret_run,
-    )
-    fb.setupNameTable({
-        "familyName": "Filide Font",
-        "styleName": style_name,
-        "uniqueFontIdentifier": f"{ps_name}-{ver_id}",
-        "fullName": f"Filide Font {style_name}",
-        "psName": ps_name,
-        "version": FONT_VERSION_STR,
-        "designer": "Filide Font — Lucide-style rounded monospace with Fira Code infinite contextual ligatures",
-    })
-    fb.setupOS2(
-        sTypoAscender=820,
-        sTypoDescender=-230,
-        sTypoLineGap=150,
-        usWinAscent=880,
-        usWinDescent=260,
-        sxHeight=450,
-        sCapHeight=700,
-        panose={
-            "bFamilyType": 2,
-            "bSerifStyle": 0,
-            "bWeight": 5,
-            "bProportion": 9,
-            "bContrast": 2,
-            "bStrokeVariation": 0,
-            "bArmStyle": 0,
-            "bLetterForm": 0,
-            "bMidline": 0,
-            "bXHeight": 0,
-        },
-        achVendID="FILD",
-        version=4,
-        fsSelection=(0x0081 if is_italic else 0x00C0),  # USE_TYPO_METRICS | ITALIC / REGULAR
-    )
-    fb.setupPost(
-        isFixedPitch=0,
-        italicAngle=round(-float(slant_deg), 2),
-        underlinePosition=-100,
-        underlineThickness=65,
-    )
-
-    # OpenType GSUB:
-    # 1. Contextual infinite-length chaining rules FIRST (for 5+ hyphens, equals, underscores, hashes, tildes)
-    # 2. Exact Fira Code named ligatures (longest-first)
-    # Exclude pure-repeat sequences that conflict with contextual chaining from rigid length caps
-    # Universal 3-step OpenType contextual chaining architecture (length-independent, zero lookahead limits):
-    #   Pass 1 (*_mark_mid):  Mark every non-terminal char in a rail run as *_mid
-    #   Pass 2 (*_mark_end):  Mark every terminal raw char preceded by *_mid as *_end
-    #   Pass 3 (*_mark_start): Mark every *_mid with no left neighbor in (*_start | *_mid) as *_start
-    #   Pass 4 (collapse_exact): Restore exact handcrafted ligatures (e.g. === -> 3-bar, <= -> ⩽, >= -> ⩾)
-    # This eliminates finite lookahead failures on arbitrary chains (===#, #====, ===##, ==@==, ----->, etc.).
+def build_fea_code(lig_sorted):
     skip_rigid = {"--", "---", "___", "##", "###", "####", "~~", "==", "===", "=>", "<=", ">=", "!=", ":=", "|=", "/=", "#=", "-|", "|-", "->", "<-", "-~", "~-", "~@", "=@", "@=", "-@", "@-", "_@", "@_"}
     exact_rules = []
     for seq in lig_sorted:
@@ -381,6 +264,128 @@ feature liga {{
   lookup exact_ligas;
 }} liga;
 """
+    return fea_code
+
+
+def build_font_with_ligatures(
+    glyphs,
+    ligs,
+    tiles,
+    out_ttf,
+    *,
+    style_name="Regular",
+    slant_deg=0.0,
+    stroke_grid=None,
+):
+    is_italic = abs(slant_deg) > 1e-6 or style_name.lower() == "italic"
+    ps_style = style_name.replace(" ", "")
+    ps_name = f"FilideFont-{ps_style}"
+    ver_parts = VERSION.split(".")
+    ver_id = f"{VERSION}.0" if len(ver_parts) == 2 else VERSION
+
+    glyph_order = [".notdef"]
+    cmap = {}
+    tt_glyphs = {}
+    metrics = {}
+
+    notdef_pl = [[(2.6, 4.0), (9.4, 4.0), (9.4, 18.0), (2.6, 18.0), (2.6, 4.0)]]
+    tt_glyphs[".notdef"] = geom_to_tt_glyph(
+        polyline_to_font_geom(notdef_pl, slant_deg=slant_deg, stroke_grid=stroke_grid)
+    )
+    metrics[".notdef"] = (ADVANCE_UNITS, 0)
+
+    for ch in sorted(glyphs.keys(), key=ord):
+        code = ord(ch)
+        name = f"uni{code:04X}"
+        glyph_order.append(name)
+        cmap[code] = name
+        geom = polyline_to_font_geom(glyphs[ch], slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS, lsb)
+
+    # Single-cell connecting tiles (exact advance = 600)
+    for tname, pls in tiles.items():
+        glyph_order.append(tname)
+        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[tname] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[tname] = (ADVANCE_UNITS, lsb)
+
+    # Multi-cell named ligatures
+    lig_sorted = sorted(ligs.keys(), key=lambda s: (-len(s), s))
+    for seq in lig_sorted:
+        name = lig_glyph_name(seq)
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(ligs[seq], slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
+
+    fb = FontBuilder(1000, isTTF=True)
+    fb.setupGlyphOrder(glyph_order)
+    fb.setupCharacterMap(cmap)
+    fb.setupGlyf(tt_glyphs)
+    fb.setupHorizontalMetrics(metrics)
+    caret_run = int(round(1000 * math.tan(math.radians(slant_deg)))) if slant_deg else 0
+    fb.setupHorizontalHeader(
+        ascent=820,
+        descent=-230,
+        lineGap=150,
+        caretSlopeRise=1000,
+        caretSlopeRun=caret_run,
+    )
+    fb.setupNameTable({
+        "familyName": "Filide Font",
+        "styleName": style_name,
+        "uniqueFontIdentifier": f"{ps_name}-{ver_id}",
+        "fullName": f"Filide Font {style_name}",
+        "psName": ps_name,
+        "version": FONT_VERSION_STR,
+        "designer": "Filide Font — Lucide-style rounded monospace with Fira Code infinite contextual ligatures",
+    })
+    fb.setupOS2(
+        sTypoAscender=820,
+        sTypoDescender=-230,
+        sTypoLineGap=150,
+        usWinAscent=880,
+        usWinDescent=260,
+        sxHeight=450,
+        sCapHeight=700,
+        panose={
+            "bFamilyType": 2,
+            "bSerifStyle": 0,
+            "bWeight": 5,
+            "bProportion": 9,
+            "bContrast": 2,
+            "bStrokeVariation": 0,
+            "bArmStyle": 0,
+            "bLetterForm": 0,
+            "bMidline": 0,
+            "bXHeight": 0,
+        },
+        achVendID="FILD",
+        version=4,
+        fsSelection=(0x0081 if is_italic else 0x00C0),  # USE_TYPO_METRICS | ITALIC / REGULAR
+    )
+    fb.setupPost(
+        isFixedPitch=0,
+        italicAngle=round(-float(slant_deg), 2),
+        underlinePosition=-100,
+        underlineThickness=65,
+    )
+
+    # OpenType GSUB:
+    # 1. Contextual infinite-length chaining rules FIRST (for 5+ hyphens, equals, underscores, hashes, tildes)
+    # 2. Exact Fira Code named ligatures (longest-first)
+    # Exclude pure-repeat sequences that conflict with contextual chaining from rigid length caps
+    # Universal 3-step OpenType contextual chaining architecture (length-independent, zero lookahead limits):
+    #   Pass 1 (*_mark_mid):  Mark every non-terminal char in a rail run as *_mid
+    #   Pass 2 (*_mark_end):  Mark every terminal raw char preceded by *_mid as *_end
+    #   Pass 3 (*_mark_start): Mark every *_mid with no left neighbor in (*_start | *_mid) as *_start
+    #   Pass 4 (collapse_exact): Restore exact handcrafted ligatures (e.g. === -> 3-bar, <= -> ⩽, >= -> ⩾)
+    # This eliminates finite lookahead failures on arbitrary chains (===#, #====, ===##, ==@==, ----->, etc.).
+    fea_code = build_fea_code(lig_sorted)
     addOpenTypeFeaturesFromString(fb.font, fea_code)
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     if is_italic:

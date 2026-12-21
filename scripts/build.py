@@ -14,6 +14,7 @@ from filide_font import (
     build_all_ligatures,
     build_connecting_tiles,
     build_font_with_ligatures,
+    build_variable_font,
 )
 from filide_font.geometry import split_strokes_and_dots
 
@@ -42,6 +43,9 @@ def main():
         style_name="Italic",
         slant_deg=10.0,
     )
+
+    out_vf = DIST / "FilideFont-VF.ttf"
+    build_variable_font(glyphs, ligs, tiles, str(out_vf))
 
     # Export JSON metadata into dist/
     glyph_export = {}
