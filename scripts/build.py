@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Build FilideFont-Regular.ttf and export JSON metadata into dist/."""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+sys.path.insert(0, str(ROOT / "src"))
+
+from filide_font import (
+    build_all_glyphs,
+    build_all_ligatures,
+    build_connecting_tiles,
+    build_font_with_ligatures,
+)
+from filide_font.geometry import split_strokes_and_dots
+
+
+def main():
+    DIST.mkdir(parents=True, exist_ok=True)
+    glyphs = build_all_glyphs()
+
+    overrides_path = DIST / "dyn_lig_overrides.json"
+    if not overrides_path.exists():
+        raise FileNotFoundError(
+            f"Missing {overrides_path}; run `node scripts/sync_overrides.mjs` first."
+        )
+    ligs, applied = build_all_ligatures(glyphs, overrides_path=overrides_path)
+    tiles = build_connecting_tiles()
+
+    out_ttf = DIST / "FilideFont-Regular.ttf"
+    build_font_with_ligatures(glyphs, ligs, tiles, str(out_ttf))
+
+    # Export JSON metadata into dist/
+    glyph_export = {}
+    for ch, pls in glyphs.items():
+        d_str, dots = split_strokes_and_dots(pls)
+        glyph_export[ch] = {"d": d_str, "dots": dots}
+    (DIST / "glyphs_data.json").write_text(
+        json.dumps(glyph_export, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    lig_export = {}
+    for seq, pls in ligs.items():
+        d_str, dots = split_strokes_and_dots(pls)
+        lig_export[seq] = {"len": len(seq), "d": d_str, "dots": dots}
+    (DIST / "ligatures_data.json").write_text(
+        json.dumps(lig_export, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    print(
+        f"Built dist/{out_ttf.name}: {len(glyphs)} ASCII, "
+        f"{len(ligs)} ligatures, {len(tiles)} tiles, {applied} dynamic overrides."
+    )
+
+
+if __name__ == "__main__":
+    main()

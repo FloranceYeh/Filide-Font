@@ -1,0 +1,3 @@
+fonttools>=4.40
+shapely>=2.0
+Pillow>=10.0

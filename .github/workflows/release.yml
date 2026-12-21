@@ -1,0 +1,60 @@
+name: Release Filide Font
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build font and package into dist/
+        run: |
+          node scripts/sync_overrides.mjs
+          python scripts/build.py
+          python scripts/package.py
+
+      - name: Verify font version and glyph table
+        run: |
+          python - << 'PY'
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+
+          expected = f"Version {float(Path('VERSION').read_text().strip()):.3f}"
+          font = TTFont("dist/FilideFont-Regular.ttf")
+          order = font.getGlyphOrder()
+          ver = next(r.toUnicode() for r in font["name"].names if r.nameID == 5)
+          print(f"Verified dist/FilideFont-Regular.ttf: {len(order)} glyphs, {ver}")
+          assert len(order) >= 318, f"Unexpected glyph count: {len(order)}"
+          assert ver == expected, f"Expected {expected}, got {ver}"
+          PY
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/FilideFont-Regular.ttf
+            filide-font-specimen.html
+            dist/FilideFont-package.zip
