@@ -164,11 +164,70 @@ def build_extended_ligatures(glyphs, ligs):
         [(25.4, YC - 5.4), (32.4, YC), (25.4, YC + 5.4)],
     ]
 
-    # <$ and $> — crisp horizontal-aligned chevron embracing $
-    d_right = scaled_glyph_centered(glyphs, "$", 16.4, YC, sy=0.72, sx=0.76)
-    ligs["<$"] = [[(10.0, YC - 5.2), (3.4, YC), (10.0, YC + 5.2)]] + d_right
-    d_left = scaled_glyph_centered(glyphs, "$", 7.6, YC, sy=0.72, sx=0.76)
-    ligs["$>"] = d_left + [[(14.0, YC - 5.2), (20.6, YC), (14.0, YC + 5.2)]]
+    # Helper: smooth C1 cubic Bezier connecting $'s S head/tail into compact < / > chevrons
+    def _cbez(p0, p1, p2, p3, steps=18):
+        pts = []
+        for i in range(steps + 1):
+            t = i / steps
+            u = 1.0 - t
+            x = u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0]
+            y = u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]
+            pts.append((x, y))
+        return pts
+
+    def _dollar_chevrons(xd, left=False, right=False):
+        sr = 3.25            # larger, fuller S (height 13.0, y: 5.7..18.7)
+        sy_top = YC - sr     # 8.95
+        sy_bot = YC + sr     # 15.45
+        y_top = YC - 2 * sr  # 5.70
+        y_bot = YC + 2 * sr  # 18.70
+        dy = DY              # unified repo chevron half-height (5.2)
+        dx = DX              # unified repo chevron width (5.6)
+        join_dx = 5.2        # chevron open arm hugs S cleanly with crisp gap
+        tip_dx = join_dx + dx  # 10.8
+
+        upper_arc = carc(xd, sy_top, sr, 270, 90, 20)
+        lower_arc = carc(xd, sy_bot, sr, -90, 90, 20)
+
+        s_path = []
+        if left:
+            # Smooth sweeping arc straight from '<' tip into S bottom belly
+            tip_l = (xd - tip_dx, YC)
+            p1 = (tip_l[0] + 4.8, tip_l[1] + 4.45)  # matches open arm angle (~43 deg)
+            p2 = (xd - 2.6, y_bot)                  # C1 horizontal tangent into S bottom
+            p3 = (xd, y_bot)
+            curve_l = _cbez(tip_l, p1, p2, p3, 20)
+            s_path.append((xd - join_dx, YC - dy))
+            s_path.extend(curve_l)
+            s_path.extend(reversed(lower_arc[:-1]))
+        else:
+            tail_l = carc(xd, sy_bot, sr, 150, 90, 12)
+            s_path.extend(tail_l)
+            s_path.extend(reversed(lower_arc[:-1]))
+
+        s_path.extend(reversed(upper_arc[:-1]))
+
+        if right:
+            # Smooth sweeping arc straight from S top belly into '>' tip
+            q0 = (xd, y_top)
+            q1 = (xd + 2.6, y_top)                  # C1 horizontal tangent from S top
+            tip_r = (xd + tip_dx, YC)
+            q2 = (tip_r[0] - 4.8, tip_r[1] - 4.45)  # matches open arm angle (~43 deg)
+            curve_r = _cbez(q0, q1, q2, tip_r, 20)
+            s_path.extend(curve_r[1:])
+            s_path.append((xd + join_dx, YC + dy))
+        else:
+            tail_r = carc(xd, sy_top, sr, 270, 330, 12)
+            s_path.extend(tail_r[1:])
+
+        return [
+            [(xd, y_top - 2.1), (xd, y_bot + 2.1)],
+            s_path,
+        ]
+
+    # <$ and $>: same smooth curved S-to-chevron connection as <$>
+    ligs["<$"] = _dollar_chevrons(15.8, left=True, right=False)
+    ligs["$>"] = _dollar_chevrons(8.2, left=False, right=True)
 
     # <* and *> — connected horizontal axis into *
     ligs["<*"] = [
@@ -275,9 +334,11 @@ def build_extended_ligatures(glyphs, ligs):
         arrow_head(43.4, YC, "right", DX, DY),
     ]
 
-    # </> and <$> restored to clean standard compact glyphs
+    # </> restored to clean standard compact glyphs
     ligs["</>"] = compact_seq(glyphs, "</>", gap=9.0)
-    ligs["<$>"] = compact_seq(glyphs, "<$>", gap=9.6)
+
+    # <$> — morph S head/tail with smooth C1 curves into compact < and >
+    ligs["<$>"] = _dollar_chevrons(18.0, left=True, right=True)
 
     # <|> (cleanly separated, NO hexagon, shorter centered vertical pipe)
     ligs["<|>"] = [
