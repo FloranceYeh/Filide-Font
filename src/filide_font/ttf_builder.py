@@ -84,7 +84,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     fb.setupNameTable({
         "familyName": "Filide Font",
         "styleName": "Regular",
-        "uniqueFontIdentifier": "FilideFont-Regular-1.0.2",
+        "uniqueFontIdentifier": "FilideFont-Regular-1.0.4",
         "fullName": "Filide Font Regular",
         "psName": "FilideFont-Regular",
         "version": FONT_VERSION_STR,
@@ -267,15 +267,26 @@ lookup ti_chain {{
   sub uni005C' uni007E @T_RAW by bslash_t_start;
 }} ti_chain;
 
+lookup eq_flare_and_breaks {{
+  # Wire double-chevron flared openings for ==<< / >>== (matches HTML specimen)
+  sub [equal_start equal_mid] less_e_mid' less_e_end by less_e_flare_next;
+  sub greater_e_start greater_e_mid' [equal_mid equal_end] by greater_e_flare_prev;
+  # Stop rails at opposing/back-to-back chevrons inside '=' chains (==><==, ==<>==)
+  sub greater_e_mid' less_e_mid by greater_e_end;
+  sub greater_e_end less_e_mid' by less_e_start;
+  sub less_e_mid' greater_e_mid by less_e_end;
+  sub less_e_end greater_e_mid' by greater_e_start;
+}} eq_flare_and_breaks;
+
 lookup tilde_before_hy {{
-  # Only the '~' directly touching '-' transitions wave <-> flat;
-  # every other '~' in the run stays a clean full-amplitude tilde_tile!
-  sub [tilde_tile tilde_h_start tilde_h_from_wave] tilde_h_mid' [hyphen_mid hyphen_end] by tilde_h_from_wave;
-  sub [tilde_h_start tilde_h_from_wave] tilde_h_mid' by tilde_tile;
+  # Only the '~' directly touching '-' transitions wave <-> flat (using 0..12 tiles when chained);
+  # every interior '~' in any '-~...~-' / '~~...-' / '-~~...' run stays a continuous tilde_tile!
+  sub [tilde_tile tilde_h_start tilde_h_to_wave tilde_h_from_wave] tilde_h_mid' [hyphen_mid hyphen_end] by tilde_h_from_wave;
+  sub [tilde_h_start tilde_h_to_wave tilde_h_from_wave tilde_tile] tilde_h_mid' by tilde_tile;
   sub tilde_h_start' [tilde_h_mid tilde_h_from_wave tilde_tile] by tilde_tile;
   sub tilde_tile tilde_h_start' by tilde_h_from_wave;
-  sub [hyphen_start hyphen_mid] tilde_h_mid' [tilde_h_mid tilde_h_end tilde_tile] by tilde_h_end;
-  sub [tilde_h_end tilde_tile] tilde_h_end' by tilde_tile;
+  sub [hyphen_start hyphen_mid] tilde_h_mid' [tilde_h_mid tilde_h_end tilde_tile] by tilde_h_to_wave;
+  sub [tilde_h_to_wave tilde_tile] tilde_h_end' by tilde_tile;
 }} tilde_before_hy;
 
 lookup tilde_at_phase {{
@@ -318,6 +329,7 @@ feature calt {{
   lookup eq_mid;
   lookup eq_end;
   lookup eq_start;
+  lookup eq_flare_and_breaks;
   lookup hy_mid;
   lookup hy_end;
   lookup hy_start;

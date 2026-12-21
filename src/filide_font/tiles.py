@@ -73,6 +73,16 @@ def build_connecting_tiles():
     tiles["tilde_h_from_wave"] = [_smooth_tilde_h(False, True, amp=2.0, steps=48)]
     tiles["tilde_h_from_wave"][0][0] = (0.0, YC)
     # Recompute strictly from x=0.0..12.0 so phase matches tilde_tile at x=0.0
+    # Exact 0.0 -> 12.0 flat-to-wave transition for multi-tilde '-~~', '-~~-', '-~~~-'
+    tiles["tilde_h_to_wave"] = [[
+        (
+            12.0 * (i / 48),
+            YC - 2.0 * (
+                (lambda s: s * s * (3.0 - 2.0 * s))(min(1.0, (i / 48) / 0.55))
+            ) * math.sin((i / 48) * 2.0 * math.pi),
+        )
+        for i in range(49)
+    ]]
     tiles["tilde_h_from_wave"] = [[
         (
             12.0 * (i / 48),
@@ -140,6 +150,10 @@ def build_connecting_tiles():
                         [(0.0, YC - RY), (xf_bend, YC - RY), (xf_end, YC - 4.8)],
                         [(0.0, YC + RY), (xf_bend, YC + RY), (xf_end, YC + 4.8)],
                     ]
+                elif pos == "mid":
+                    # Middle of '=' chain (e.g. =<=, ==<==): unbroken double rails across full cell (matches HTML)
+                    seg.append([(0.0, YC - RY), (12.0, YC - RY)])
+                    seg.append([(0.0, YC + RY), (12.0, YC + RY)])
                 else:
                     if cr:
                         x_hit = rail_hit(4.6, "left", 5.2, 4.8, RY)
@@ -158,6 +172,10 @@ def build_connecting_tiles():
                         [(xf_end, YC - 4.8), (xf_bend, YC - RY), (12.0, YC - RY)],
                         [(xf_end, YC + 4.8), (xf_bend, YC + RY), (12.0, YC + RY)],
                     ]
+                elif pos == "mid":
+                    # Middle of '=' chain (e.g. =>=, ==>==): unbroken double rails across full cell (matches HTML)
+                    seg.append([(0.0, YC - RY), (12.0, YC - RY)])
+                    seg.append([(0.0, YC + RY), (12.0, YC + RY)])
                 else:
                     if cl:
                         x_hit = rail_hit(7.4, "right", 5.2, 4.8, RY)
