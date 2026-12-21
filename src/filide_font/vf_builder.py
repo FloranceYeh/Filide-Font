@@ -192,6 +192,7 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         addOpenTypeFeaturesFromString(fb.font, build_fea_code(lig_sorted))
 
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
+    fb.font["head"].fontRevision = float(VERSION)
     if is_italic:
         fb.font["head"].macStyle |= 0x02
     fb.font.save(str(out_path))
@@ -285,6 +286,7 @@ def build_variable_font(glyphs, ligs, tiles, out_ttf):
         name_tbl.setName("FilideFontVF-Regular", 6, 3, 1, 0x409)
         name_tbl.setName(FONT_VERSION_STR, 5, 3, 1, 0x409)
 
+        vf["head"].fontRevision = float(VERSION)
         vf.save(str(out_ttf))
         print(
             f"Saved {out_ttf} (Variable Font: wght 300..700, slnt -10..0, "

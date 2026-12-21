@@ -388,6 +388,7 @@ def build_font_with_ligatures(
     fea_code = build_fea_code(lig_sorted)
     addOpenTypeFeaturesFromString(fb.font, fea_code)
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
+    fb.font["head"].fontRevision = float(VERSION)
     if is_italic:
         fb.font["head"].macStyle |= 0x02
     fb.font.save(out_ttf)
