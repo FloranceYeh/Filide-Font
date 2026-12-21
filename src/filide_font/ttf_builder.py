@@ -84,7 +84,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     fb.setupNameTable({
         "familyName": "Filide Font",
         "styleName": "Regular",
-        "uniqueFontIdentifier": "FilideFont-Regular-1.1.0",
+        "uniqueFontIdentifier": "FilideFont-Regular-1.2.0",
         "fullName": "Filide Font Regular",
         "psName": "FilideFont-Regular",
         "version": FONT_VERSION_STR,
