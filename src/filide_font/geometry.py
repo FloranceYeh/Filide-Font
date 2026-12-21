@@ -46,13 +46,17 @@ def shift_pl(pls, dx=0.0, dy=0.0):
     return [[(x + dx, y + dy) for (x, y) in pl] for pl in pls]
 
 
-def polyline_to_font_geom(polylines):
+def polyline_to_font_geom(polylines, slant_deg=0.0, stroke_grid=None):
+    shear = math.tan(math.radians(slant_deg)) if slant_deg else 0.0
+    r = (stroke_grid / 2.0 if stroke_grid is not None else STROKE_RADIUS) * SCALE
     shapes = []
     for pl in polylines:
         if not pl:
             continue
-        pts_font = [(x * SCALE, (BASELINE_Y - y) * SCALE) for (x, y) in pl]
-        r = STROKE_RADIUS * SCALE
+        pts_font = [
+            ((x + (BASELINE_Y - y) * shear) * SCALE, (BASELINE_Y - y) * SCALE)
+            for (x, y) in pl
+        ]
         if len(pts_font) == 1 or (len(pts_font) == 2 and math.hypot(pts_font[0][0] - pts_font[1][0], pts_font[0][1] - pts_font[1][1]) < 8.0):
             shapes.append(Point(pts_font[0]).buffer(r * 1.36, quad_segs=24))
         else:

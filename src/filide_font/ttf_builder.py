@@ -1,11 +1,12 @@
 """TrueType contour builder and OpenType GSUB feature compiler."""
 
+import math
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from shapely.geometry import Polygon, MultiPolygon
 
-from .constants import ADVANCE_UNITS, FONT_VERSION_STR
+from .constants import ADVANCE_UNITS, FONT_VERSION_STR, VERSION
 from .geometry import polyline_to_font_geom, orient_ring
 
 
@@ -37,14 +38,31 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
+def build_font_with_ligatures(
+    glyphs,
+    ligs,
+    tiles,
+    out_ttf,
+    *,
+    style_name="Regular",
+    slant_deg=0.0,
+    stroke_grid=None,
+):
+    is_italic = abs(slant_deg) > 1e-6 or style_name.lower() == "italic"
+    ps_style = style_name.replace(" ", "")
+    ps_name = f"FilideFont-{ps_style}"
+    ver_parts = VERSION.split(".")
+    ver_id = f"{VERSION}.0" if len(ver_parts) == 2 else VERSION
+
     glyph_order = [".notdef"]
     cmap = {}
     tt_glyphs = {}
     metrics = {}
 
     notdef_pl = [[(2.6, 4.0), (9.4, 4.0), (9.4, 18.0), (2.6, 18.0), (2.6, 4.0)]]
-    tt_glyphs[".notdef"] = geom_to_tt_glyph(polyline_to_font_geom(notdef_pl))
+    tt_glyphs[".notdef"] = geom_to_tt_glyph(
+        polyline_to_font_geom(notdef_pl, slant_deg=slant_deg, stroke_grid=stroke_grid)
+    )
     metrics[".notdef"] = (ADVANCE_UNITS, 0)
 
     for ch in sorted(glyphs.keys(), key=ord):
@@ -52,7 +70,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
         name = f"uni{code:04X}"
         glyph_order.append(name)
         cmap[code] = name
-        geom = polyline_to_font_geom(glyphs[ch])
+        geom = polyline_to_font_geom(glyphs[ch], slant_deg=slant_deg, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS, lsb)
@@ -60,7 +78,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     # Single-cell connecting tiles (exact advance = 600)
     for tname, pls in tiles.items():
         glyph_order.append(tname)
-        geom = polyline_to_font_geom(pls)
+        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
         tt_glyphs[tname] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[tname] = (ADVANCE_UNITS, lsb)
@@ -70,7 +88,7 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     for seq in lig_sorted:
         name = lig_glyph_name(seq)
         glyph_order.append(name)
-        geom = polyline_to_font_geom(ligs[seq])
+        geom = polyline_to_font_geom(ligs[seq], slant_deg=slant_deg, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
@@ -80,13 +98,20 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
     fb.setupCharacterMap(cmap)
     fb.setupGlyf(tt_glyphs)
     fb.setupHorizontalMetrics(metrics)
-    fb.setupHorizontalHeader(ascent=820, descent=-230, lineGap=150)
+    caret_run = int(round(1000 * math.tan(math.radians(slant_deg)))) if slant_deg else 0
+    fb.setupHorizontalHeader(
+        ascent=820,
+        descent=-230,
+        lineGap=150,
+        caretSlopeRise=1000,
+        caretSlopeRun=caret_run,
+    )
     fb.setupNameTable({
         "familyName": "Filide Font",
-        "styleName": "Regular",
-        "uniqueFontIdentifier": "FilideFont-Regular-1.2.0",
-        "fullName": "Filide Font Regular",
-        "psName": "FilideFont-Regular",
+        "styleName": style_name,
+        "uniqueFontIdentifier": f"{ps_name}-{ver_id}",
+        "fullName": f"Filide Font {style_name}",
+        "psName": ps_name,
         "version": FONT_VERSION_STR,
         "designer": "Filide Font — Lucide-style rounded monospace with Fira Code infinite contextual ligatures",
     })
@@ -111,8 +136,15 @@ def build_font_with_ligatures(glyphs, ligs, tiles, out_ttf):
             "bXHeight": 0,
         },
         achVendID="FILD",
+        version=4,
+        fsSelection=(0x0081 if is_italic else 0x00C0),  # USE_TYPO_METRICS | ITALIC / REGULAR
     )
-    fb.setupPost(isFixedPitch=0, italicAngle=0.0, underlinePosition=-100, underlineThickness=65)
+    fb.setupPost(
+        isFixedPitch=0,
+        italicAngle=round(-float(slant_deg), 2),
+        underlinePosition=-100,
+        underlineThickness=65,
+    )
 
     # OpenType GSUB:
     # 1. Contextual infinite-length chaining rules FIRST (for 5+ hyphens, equals, underscores, hashes, tildes)
@@ -351,6 +383,8 @@ feature liga {{
 """
     addOpenTypeFeaturesFromString(fb.font, fea_code)
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
+    if is_italic:
+        fb.font["head"].macStyle |= 0x02
     fb.font.save(out_ttf)
     print(f"Saved {out_ttf} with {len(glyph_order)} glyphs ({len(lig_sorted)} ligatures + {len(tiles)} infinite-chaining tiles).")
 

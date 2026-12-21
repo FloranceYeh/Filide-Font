@@ -130,6 +130,10 @@
             <span id="gridDot" class="w-2 h-2 rounded-full" style="background: var(--muted);"></span>
             <span>网格参考线</span>
           </button>
+          <button id="toggleItalic" type="button" class="px-2.5 py-1 text-xs rounded-md panel flex items-center gap-1.5 hover:opacity-85">
+            <span id="italicDot" class="w-2 h-2 rounded-full" style="background: var(--muted);"></span>
+            <span>斜体 10°</span>
+          </button>
           <button id="copyPreviewSvg" type="button" class="px-2.5 py-1 text-xs rounded-md font-medium text-white transition" style="background: var(--accent);">
             复制整行 SVG
           </button>
@@ -289,6 +293,8 @@ a === b && a !== 0  ~>  <~  ~~>
       color: "auto",
       showGrid: false,
       useLigatures: true,
+      italic: false,
+      slantDeg: 10,
       filter: "all",
       selectedChar: null
     };
@@ -1124,11 +1130,26 @@ a === b && a !== 0  ~>  <~  ~~>
       return tokens;
     }
 
+    function italicShear() {
+      return state.italic ? Math.tan(state.slantDeg * Math.PI / 180) : 0;
+    }
+
+    function shearPath(d) {
+      if (!d || !state.italic) return d;
+      const sh = italicShear();
+      return d.replace(/([ML])\s*(-?[\d.]+)\s+(-?[\d.]+)/g, (_, cmd, xs, ys) => {
+        const x = parseFloat(xs);
+        const y = parseFloat(ys);
+        return `${cmd} ${(x + (18.0 - y) * sh).toFixed(2)} ${y.toFixed(2)}`;
+      });
+    }
+
     function renderDotsSvg(dots, strokeW, color, dx = 0, dy = 0) {
       if (!dots || !dots.length) return "";
       const r = (strokeW * 0.68).toFixed(2);
+      const sh = italicShear();
       return dots.map(([x, y]) => {
-        const cx = (x + dx).toFixed(2);
+        const cx = (x + (18.0 - y) * sh + dx).toFixed(2);
         const cy = (y + dy).toFixed(2);
         return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" stroke="none" />`;
       }).join("");
@@ -1150,7 +1171,7 @@ a === b && a !== 0  ~>  <~  ~~>
       }
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="${widthPx}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">
         ${guides}
-        ${d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+        ${d ? `<path d="${shearPath(d)}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
         ${renderDotsSvg(dots, strokeW, color)}
       </svg>`;
     }
@@ -1169,7 +1190,7 @@ a === b && a !== 0  ~>  <~  ~~>
       }
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} 24" width="${wPx}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">
         ${guides}
-        ${data.d ? `<path d="${data.d}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+        ${data.d ? `<path d="${shearPath(data.d)}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
         ${renderDotsSvg(data.dots, strokeW, color)}
       </svg>`;
     }
@@ -1195,7 +1216,7 @@ a === b && a !== 0  ~>  <~  ~~>
           if (tok.type === "dyn") {
             const d = tok.data;
             const guides = state.showGrid ? `<rect x="0" y="0" width="${d.w}" height="24" fill="none" stroke="var(--accent)" stroke-width="0.22" opacity="0.4" />` : "";
-            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} 24" width="${cellWpx * d.len}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">${guides}${d.d ? `<path d="${d.d}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" />` : ""}${renderDotsSvg(d.dots, stroke, color)}</svg>`;
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.w} 24" width="${cellWpx * d.len}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">${guides}${d.d ? `<path d="${shearPath(d.d)}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" />` : ""}${renderDotsSvg(d.dots, stroke, color)}</svg>`;
           }
           const safe = GLYPHS[tok.val] ? tok.val : " ";
           return makeGlyphSvgString(safe, cellWpx, heightPx, stroke, color, state.showGrid);
@@ -1309,7 +1330,7 @@ a === b && a !== 0  ~>  <~  ~~>
         const wPx = data.len >= 4 ? 66 : (data.len === 3 ? 54 : 38);
         return `<button type="button" data-lig="${encodeURIComponent(seq)}" class="glyph-card rounded-xl py-2.5 px-1.5 flex flex-col items-center justify-center gap-1 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${data.w} 24" width="${wPx}" height="32" style="overflow:visible;">
-            ${data.d ? `<path d="${data.d}" fill="none" stroke="${color}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+            ${data.d ? `<path d="${shearPath(data.d)}" fill="none" stroke="${color}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
             ${renderDotsSvg(data.dots, state.stroke, color)}
           </svg>
           <span class="text-[10px] font-mono leading-none" style="color: var(--muted);">${safeLabel}</span>
@@ -1392,9 +1413,9 @@ a === b && a !== 0  ~>  <~  ~~>
       }
       const dots = data.dots || [];
       if (data.d) {
-        inner += `<path d="${data.d}" fill="none" stroke="${activeStrokeColor()}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round" />`;
+        inner += `<path d="${shearPath(data.d)}" fill="none" stroke="${activeStrokeColor()}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round" />`;
         if (showGuides) {
-          inner += `<path d="${data.d}" fill="none" stroke="var(--accent)" stroke-width="0.16" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />`;
+          inner += `<path d="${shearPath(data.d)}" fill="none" stroke="var(--accent)" stroke-width="0.16" stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />`;
         }
       }
       if (dots.length) {
@@ -1510,6 +1531,15 @@ a === b && a !== 0  ~>  <~  ~~>
       state.showGrid = !state.showGrid;
       document.getElementById("gridDot").style.background = state.showGrid ? "var(--accent)" : "var(--muted)";
       renderPreview();
+    });
+
+    document.getElementById("toggleItalic").addEventListener("click", () => {
+      state.italic = !state.italic;
+      document.getElementById("italicDot").style.background = state.italic ? "var(--accent)" : "var(--muted)";
+      renderPreview();
+      renderLigatureGrid();
+      renderGlyphGrid();
+      if (state.selectedChar !== null || state.selectedLig !== null) renderInspector();
     });
 
     document.getElementById("copyPreviewSvg").addEventListener("click", () => {

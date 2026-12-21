@@ -33,6 +33,16 @@ def main():
     out_ttf = DIST / "FilideFont-Regular.ttf"
     build_font_with_ligatures(glyphs, ligs, tiles, str(out_ttf))
 
+    out_italic = DIST / "FilideFont-Italic.ttf"
+    build_font_with_ligatures(
+        glyphs,
+        ligs,
+        tiles,
+        str(out_italic),
+        style_name="Italic",
+        slant_deg=10.0,
+    )
+
     # Export JSON metadata into dist/
     glyph_export = {}
     for ch, pls in glyphs.items():
