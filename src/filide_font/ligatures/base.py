@@ -300,6 +300,22 @@ def build_base_ligatures(glyphs):
     ligs["***"] = compact_seq(glyphs, "***", gap=9.2)
     ligs["/>"] = compact_seq(glyphs, "/>", gap=8.2)
     ligs["</"] = compact_seq(glyphs, "</", gap=8.2)
-    ligs["www"] = compact_seq(glyphs, "www", gap=9.6)
+    ligs["www"] = [
+        [
+            (2.4, 9.0),
+            (5.0, 18.0),
+            (7.6, 12.0),
+            (10.2, 18.0),
+            (12.8, 10.4),
+            (15.4, 18.0),
+            (18.0, 12.0),
+            (20.6, 18.0),
+            (23.2, 10.4),
+            (25.8, 18.0),
+            (28.4, 12.0),
+            (31.0, 18.0),
+            (33.6, 9.0),
+        ]
+    ]
 
     return ligs
