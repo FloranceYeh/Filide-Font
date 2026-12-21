@@ -1,4 +1,4 @@
-"""75 infinite-chaining connecting tiles for OpenType contextual substitution."""
+"""109 infinite-chaining connecting tiles for OpenType contextual substitution."""
 
 import math
 from .constants import YC
