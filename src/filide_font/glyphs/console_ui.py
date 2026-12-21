@@ -26,7 +26,7 @@ def _rrect_pl(x0, y0, x1, y1, r=1.4, steps=6):
         + carc(x1 - r, y1 - r, r, 0, 90, steps)
         + carc(x0 + r, y1 - r, r, 90, 180, steps)
         + carc(x0 + r, y0 + r, r, 180, 270, steps)
-        + [(x0 + r, y0)]
+        + [(x1 - r, y0)]
     )
 
 
@@ -39,13 +39,23 @@ def build():
     # =========================================================================
     # 1. POWERLINE (U+E0A0..U+E0A2, U+E0B0..U+E0B3)
     # =========================================================================
-    # U+E0A0  Git branch
+    # U+E0A0  Git branch (smooth S-curve merging into left stem, nodes flush)
+    _bl, _br, _nr = 3.2, 8.8, 1.55
+    _bt, _bb, _bm = 6.2, 18.2, 8.6
+    _p0, _p1, _p2, _p3 = (_bl, _bb - _nr), (_bl, 11.8), (_br, 14.2), (_br, _bm + _nr)
+    _scurve = [
+        (
+            (1 - t) ** 3 * _p0[0] + 3 * (1 - t) ** 2 * t * _p1[0] + 3 * (1 - t) * t ** 2 * _p2[0] + t ** 3 * _p3[0],
+            (1 - t) ** 3 * _p0[1] + 3 * (1 - t) ** 2 * t * _p1[1] + 3 * (1 - t) * t ** 2 * _p2[1] + t ** 3 * _p3[1],
+        )
+        for t in [i / 20 for i in range(21)]
+    ]
     g["\ue0a0"] = [
-        [(3.2, 5.2), (3.2, 18.8)],
-        carc(3.2, 4.4, 1.4, 0, 360, 16),
-        carc(8.8, 7.6, 1.4, 0, 360, 16),
-        carc(3.2, 19.6, 1.4, 0, 360, 16),
-        [(3.2, 15.6)] + carc(5.8, 12.8, 3.0, 180, 90, 10) + [(8.8, 9.0)],
+        [(_bl, _bt + _nr), (_bl, _bb - _nr)],
+        carc(_bl, _bt, _nr, 0, 360, 20),
+        carc(_br, _bm, _nr, 0, 360, 20),
+        carc(_bl, _bb, _nr, 0, 360, 20),
+        _scurve,
     ]
     # U+E0A1  Line number "LN"
     g["\ue0a1"] = [
@@ -76,11 +86,11 @@ def build():
     g["\u2303"] = [[(2.2, 10.6), (6.0, 6.2), (9.8, 10.6)]]
     # ⌄ U+2304 Down arrowhead
     g["\u2304"] = [[(2.2, 13.8), (6.0, 18.2), (9.8, 13.8)]]
-    # ⌤ U+2324 Up arrowhead between two horizontal bars (Enter)
+    # ⌤ U+2324 Up arrowhead between two horizontal bars (¯∧¯)
     g["\u2324"] = [
-        [(2.4, 15.6), (6.0, 11.4), (9.6, 15.6)],
-        [(2.4, 7.8), (9.6, 7.8)],
-        [(2.4, 18.6), (9.6, 18.6)],
+        [(1.4, 8.4), (3.8, 8.4)],
+        [(8.2, 8.4), (10.6, 8.4)],
+        [(2.8, 16.4), (6.0, 9.6), (9.2, 16.4)],
     ]
     # ⌅ U+2305 Projective
     g["\u2305"] = [[(2.4, 9.2), (9.6, 9.2)], [(2.4, 16.0), (6.0, 11.6), (9.6, 16.0)]]
@@ -90,13 +100,16 @@ def build():
         [(2.4, 10.8), (9.6, 10.8)],
         [(2.4, 17.2), (6.0, 13.0), (9.6, 17.2)],
     ]
-    # ⌘ U+2318 Command (Place of interest)
+    # ⌘ U+2318 Command (continuous iOS-style looped square)
+    _cs, _cr = 1.6, 1.5
+    _cx0, _cx1 = cx - _cs, cx + _cs
+    _cy0, _cy1 = ym - _cs, ym + _cs
     g["\u2318"] = [
-        _rect_pl(4.2, 10.4, 7.8, 14.0),
-        carc(2.9, 9.1, 1.8, 90, 360, 14),
-        carc(9.1, 9.1, 1.8, 180, 450, 14),
-        carc(9.1, 15.3, 1.8, 270, 540, 14),
-        carc(2.9, 15.3, 1.8, 0, 270, 14),
+        carc(_cx1 + _cr, _cy0 - _cr, _cr, 90, -180, 18)
+        + carc(_cx1 + _cr, _cy1 + _cr, _cr, 180, -90, 18)
+        + carc(_cx0 - _cr, _cy1 + _cr, _cr, 270, 0, 18)
+        + carc(_cx0 - _cr, _cy0 - _cr, _cr, 0, -270, 18)
+        + [(_cx1 + _cr, _cy0)]
     ]
     # ⌥ U+2325 Option
     g["\u2325"] = [
@@ -157,15 +170,15 @@ def build():
     ]
     #  U+FFFD Replacement character (diamond with ?)
     g["\ufffd"] = [
-        [(6.0, 6.2), (10.8, ym), (6.0, 18.2), (1.2, ym), (6.0, 6.2)],
-        carc(6.0, 10.3, 1.3, 200, 30, 12) + [(6.0, 12.6)],
-        [(6.0, 14.8), (6.0, 14.81)],
+        [(6.0, 5.2), (11.2, ym), (6.0, 19.2), (0.8, ym), (6.0, 5.2)],
+        carc(6.0, 10.2, 1.35, 190, 25, 12) + [(6.0, 12.5)],
+        [(6.0, 15.1), (6.0, 15.11)],
     ]
 
     # =========================================================================
     # 3. SQUARES (geometric, patterned, ballot, halves, quadrants)
     # =========================================================================
-    sq_l, sq_r, sq_t, sq_b = 1.6, 10.4, 7.8, 16.6
+    sq_l, sq_r, sq_t, sq_b = 1.2, 10.8, 7.4, 17.0
     # □ U+25A1 White square
     g["\u25a1"] = [_rect_pl(sq_l, sq_t, sq_r, sq_b)]
     # ■ U+25A0 Black square (filled)
@@ -281,16 +294,22 @@ def build():
     # =========================================================================
     # 5. SUPPLEMENTAL ARROWS
     # =========================================================================
-    # ↺ U+21BA Anticlockwise open circle arrow
-    g["\u21ba"] = [
-        carc(cx, ym, 3.8, -110, 175, 22),
-        [(2.0, 9.0), (4.6, 8.6), (4.2, 11.2)],
+    # ↺ U+21BA & ↻ U+21BB Open circle arrows (horizontally mirrored per user feedback)
+    _a_rot = carc(cx, ym, 3.8, 130, -145, 24)
+    _ex, _ey = _a_rot[-1]
+    _px, _py = _a_rot[-2]
+    _ang = math.atan2(_ey - _py, _ex - _px)
+    _hl = 2.4
+    _rot_base = [
+        _a_rot,
+        [
+            (_ex - _hl * math.cos(_ang - 0.85), _ey - _hl * math.sin(_ang - 0.85)),
+            (_ex, _ey),
+            (_ex - _hl * math.cos(_ang + 0.85), _ey - _hl * math.sin(_ang + 0.85)),
+        ],
     ]
-    # ↻ U+21BB Clockwise open circle arrow
-    g["\u21bb"] = [
-        carc(cx, ym, 3.8, -70, 215, 22),
-        [(10.0, 9.0), (7.4, 8.6), (7.8, 11.2)],
-    ]
+    g["\u21ba"] = [[(12.0 - x, y) for (x, y) in pl] for pl in _rot_base]
+    g["\u21bb"] = _rot_base
     # ⇠ U+21E0 Leftwards dashed arrow
     g["\u21e0"] = [
         [(10.2, ym), (8.6, ym)],
@@ -356,15 +375,15 @@ def build():
         [(9.2, 6.4), (9.2, 14.8), (2.4, 14.8)],
         [(5.2, 12.0), (2.4, 14.8), (5.2, 17.6)],
     ]
-    # ↩ U+21A9 Leftwards arrow with hook
+    # ↩ U+21A9 Leftwards arrow with hook (hook top, arrow bottom-left)
     g["\u21a9"] = [
-        [(2.6, 10.6), (7.2, 10.6)] + carc(7.2, 13.4, 2.8, -90, 90, 12) + [(4.6, 16.2)],
-        [(5.2, 8.0), (2.6, 10.6), (5.2, 13.2)],
+        [(2.6, 15.0), (7.2, 15.0)] + carc(7.2, 12.2, 2.8, 90, -90, 14) + [(4.6, 9.4)],
+        [(5.2, 12.4), (2.6, 15.0), (5.2, 17.6)],
     ]
-    # ↪ U+21AA Rightwards arrow with hook
+    # ↪ U+21AA Rightwards arrow with hook (hook top, arrow bottom-right)
     g["\u21aa"] = [
-        [(9.4, 10.6), (4.8, 10.6)] + carc(4.8, 13.4, 2.8, 270, 90, 12) + [(7.4, 16.2)],
-        [(6.8, 8.0), (9.4, 10.6), (6.8, 13.2)],
+        [(9.4, 15.0), (4.8, 15.0)] + carc(4.8, 12.2, 2.8, 90, 270, 14) + [(7.4, 9.4)],
+        [(6.8, 12.4), (9.4, 15.0), (6.8, 17.6)],
     ]
     # ⇞ U+21DE Upwards arrow with double stroke (Page Up)
     g["\u21de"] = [
@@ -393,7 +412,7 @@ def build():
     ]
     # ⇝ U+21DD Rightwards squiggle arrow
     g["\u21dd"] = [
-        [(1.4, ym), (2.8, ym - 1.6), (4.2, ym + 1.6), (5.6, ym - 1.6), (7.0, ym + 1.6), (8.4, ym), (10.4, ym)],
+        [(1.2 + i * 0.42, ym - 1.5 * math.sin(i * math.pi / 4.0)) for i in range(17)] + [(10.4, ym)],
         [(7.8, 9.2), (10.4, ym), (7.8, 15.2)],
     ]
     # ⇄ U+21C4 Rightwards arrow over leftwards arrow
@@ -450,8 +469,8 @@ def build():
     # =========================================================================
     # 7. PROGRESS BAR ELEMENTS (Fira Code PUA U+EE00..U+EE0B)
     # =========================================================================
-    pb_t, pb_b = 7.4, 17.0
-    pb_ft, pb_fb = 9.4, 15.0
+    pb_t, pb_b = 6.4, 18.0
+    pb_ft, pb_fb = 9.6, 14.8
     # U+EE00 Empty left
     g["\uee00"] = [[(12.0, pb_t), (2.2, pb_t), (2.2, pb_b), (12.0, pb_b)]]
     # U+EE01 Empty middle
