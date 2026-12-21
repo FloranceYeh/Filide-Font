@@ -294,22 +294,21 @@ def build():
     # =========================================================================
     # 5. SUPPLEMENTAL ARROWS
     # =========================================================================
-    # ↺ U+21BA & ↻ U+21BB Open circle arrows (horizontally mirrored per user feedback)
-    _a_rot = carc(cx, ym, 3.8, 130, -145, 24)
-    _ex, _ey = _a_rot[-1]
-    _px, _py = _a_rot[-2]
+    # ↺ U+21BA Anticlockwise & ↻ U+21BB Clockwise open circle arrows (Unicode standard)
+    _a_ccw = carc(cx, ym, 3.8, 130, -145, 24)
+    _ex, _ey = _a_ccw[-1]
+    _px, _py = _a_ccw[-2]
     _ang = math.atan2(_ey - _py, _ex - _px)
     _hl = 2.4
-    _rot_base = [
-        _a_rot,
+    g["\u21ba"] = [
+        _a_ccw,
         [
             (_ex - _hl * math.cos(_ang - 0.85), _ey - _hl * math.sin(_ang - 0.85)),
             (_ex, _ey),
             (_ex - _hl * math.cos(_ang + 0.85), _ey - _hl * math.sin(_ang + 0.85)),
         ],
     ]
-    g["\u21ba"] = [[(12.0 - x, y) for (x, y) in pl] for pl in _rot_base]
-    g["\u21bb"] = _rot_base
+    g["\u21bb"] = [[(12.0 - x, y) for (x, y) in pl] for pl in g["\u21ba"]]
     # ⇠ U+21E0 Leftwards dashed arrow
     g["\u21e0"] = [
         [(10.2, ym), (8.6, ym)],
