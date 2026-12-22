@@ -117,10 +117,12 @@ def build():
         [(6.8, 8.2), (10.4, 8.2)],
     ]
     # ⎋ U+238B Escape (broken circle with NW arrow)
+    # Gap centered symmetrically on NW (225°): arc 265° -> 545° (185°)
+    _etx, _ety = cx - 4.3, ym - 4.3
     g["\u238b"] = [
-        carc(cx, ym, 4.0, 260, 520, 24),
-        [(6.0, ym), (2.2, 8.4)],
-        [(2.2, 11.6), (2.2, 8.4), (5.4, 8.4)],
+        carc(cx, ym, 3.7, 272, 538, 28),
+        [(cx, ym), (_etx, _ety)],
+        [(_etx, _ety + 1.9), (_etx, _ety), (_etx + 1.9, _ety)],
     ]
     # ⏏ U+23CF Eject
     g["\u23cf"] = [

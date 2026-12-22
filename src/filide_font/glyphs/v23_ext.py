@@ -175,11 +175,11 @@ def build(base_glyphs):
     _gear_pts = []
     for i in range(8):
         a = i * 45.0
-        for da, rr in [(-14, 3.6), (-8, 5.0), (8, 5.0), (14, 3.6)]:
+        for da, rr in [(-14, 3.95), (-8, 5.25), (8, 5.25), (14, 3.95)]:
             rad = math.radians(a + da)
             _gear_pts.append((cx + rr * math.cos(rad), ym + rr * math.sin(rad)))
     _gear_pts.append(_gear_pts[0])
-    g["\u2699"] = [_gear_pts, _arc(cx, ym, 1.85, 0, 360, 20)]
+    g["\u2699"] = [_gear_pts, _arc(cx, ym, 2.15, 0, 360, 22)]
 
     # =========================================================================
     # 2. MATH & LOGIC (20 glyphs)
