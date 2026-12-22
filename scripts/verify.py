@@ -85,7 +85,9 @@ def main():
 
         ok(f"{fname}: v{ver_id}, {len(gorder)} glyphs, {len(cmap)} cmap")
 
-    if len(g_counts) > 1 or len(c_counts) > 1:
+    # VF carries 20 extra .cursive alternate glyphs for rvrn FeatureVariations (slnt -10..-5).
+    g_ok = (len(g_counts) == 1) or (len(g_counts) == 2 and max(g_counts) - min(g_counts) == 20)
+    if not g_ok or len(c_counts) > 1:
         fail(errors, f"TTF glyph/cmap counts mismatch across builds: glyphs={g_counts}, cmap={c_counts}")
 
     # 2. Check WOFF2 exports

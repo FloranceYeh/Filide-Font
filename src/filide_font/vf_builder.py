@@ -142,6 +142,18 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         tt_glyphs[name] = g
         metrics[name] = (ADVANCE_UNITS, _lsb(g))
 
+    # Cursive lowercase alternates used by VF FeatureVariations (rvrn at slnt -10..-5)
+    from .glyphs.italic_cursive import build_italic_cursive
+    cur_map = build_italic_cursive()
+    cur_chars = sorted(cur_map.keys())
+    for ch in cur_chars:
+        code = ord(ch)
+        name = f"uni{code:04X}.cursive"
+        glyph_order.append(name)
+        g = polylines_to_vf_glyph(cur_map[ch], stroke_grid, slant_deg)
+        tt_glyphs[name] = g
+        metrics[name] = (ADVANCE_UNITS, _lsb(g))
+
     for tname, pls in tiles.items():
         glyph_order.append(tname)
         g = polylines_to_vf_glyph(pls, stroke_grid, slant_deg)
@@ -246,7 +258,97 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
     )
 
     if include_features:
-        addOpenTypeFeaturesFromString(fb.font, build_fea_code(lig_sorted, upright_ligs=up_lig_sorted))
+        it_lig_sorted = sorted(it_lig_map.keys(), key=lambda s: (-len(s), s))
+        base_fea = build_fea_code(lig_sorted, ss03_chars=cur_chars, upright_ligs=up_lig_sorted)
+        # Build Italic-cursive lookup block operating on .cursive glyphs (plus C/c/e)
+        cur_set = set(cur_chars)
+        def _vf_gname(ch):
+            return f"uni{ord(ch):04X}.cursive" if ch in cur_set else f"uni{ord(ch):04X}"
+        vf_it_lines = [
+            f"  sub {' '.join(_vf_gname(c) for c in seq)} by liga_it_{seq};"
+            for seq in it_lig_sorted
+        ]
+        l_openers = sorted([s for s in it_lig_sorted if s.endswith("l")])
+        open_cls = " ".join(f"liga_it_{s}_open" for s in l_openers)
+        open_rules = "\n".join(f"  sub liga_it_{s}' uni006C.cursive by liga_it_{s}_open;" for s in l_openers)
+        ss04_it_single = [
+            "  sub liga_it_t_tf_start by uni0074.cursive;",
+            "  sub liga_it_f_tf_start by uni0066.cursive;",
+            "  sub liga_it_t_tf_mid by uni0074.cursive;",
+            "  sub liga_it_f_tf_mid by uni0066.cursive;",
+            "  sub liga_it_t_tf_end by uni0074.cursive;",
+            "  sub liga_it_f_tf_end by uni0066.cursive;",
+            "  sub liga_it_l_mid by uni006C.cursive;",
+            "  sub liga_it_l_end by uni006C.cursive;",
+        ]
+        ss04_it_multi = [
+            f"  sub liga_it_{seq} by {' '.join(_vf_gname(c) for c in seq)};"
+            for seq in it_lig_sorted
+        ] + [
+            f"  sub liga_it_{seq}_open by {' '.join(_vf_gname(c) for c in seq)};"
+            for seq in l_openers
+        ]
+        ss03_cur_rules = [
+            f"  sub uni{ord(c):04X}.cursive by uni{ord(c):04X}.ss03;" for c in cur_chars
+        ] + [
+            "  sub liga_it_t_tf_start by liga_up_t_tf_start;",
+            "  sub liga_it_f_tf_start by liga_up_f_tf_start;",
+            "  sub liga_it_t_tf_mid by liga_up_t_tf_mid;",
+            "  sub liga_it_f_tf_mid by liga_up_f_tf_mid;",
+            "  sub liga_it_t_tf_end by liga_up_t_tf_end;",
+            "  sub liga_it_f_tf_end by liga_up_f_tf_end;",
+        ] + [
+            f"  sub liga_it_{seq} by liga_up_{seq};"
+            for seq in ("ff", "ft", "tf", "tt", "fi", "ffi")
+            if seq in it_lig_sorted
+        ]
+        vf_extra_fea = (
+            "\n@VF_IT_TF_RAW = [uni0074.cursive uni0066.cursive];\n"
+            + "@VF_IT_TF_PREV = [liga_it_t_tf_start liga_it_f_tf_start liga_it_t_tf_mid liga_it_f_tf_mid];\n\n"
+            + "lookup vf_it_tf_chain_start {\n"
+            + "  ignore sub @VF_IT_TF_PREV @VF_IT_TF_RAW';\n"
+            + "  ignore sub @VF_IT_TF_RAW @VF_IT_TF_RAW';\n"
+            + "  ignore sub uni0066.cursive' uni0066.cursive uni0069.cursive;\n"
+            + "  ignore sub uni0066.cursive' uni0069.cursive;\n"
+            + "  sub uni0074.cursive' @VF_IT_TF_RAW by liga_it_t_tf_start;\n"
+            + "  sub uni0066.cursive' @VF_IT_TF_RAW by liga_it_f_tf_start;\n"
+            + "} vf_it_tf_chain_start;\n\n"
+            + "lookup vf_it_tf_chain_mid {\n"
+            + "  sub @VF_IT_TF_PREV uni0074.cursive' @VF_IT_TF_RAW by liga_it_t_tf_mid;\n"
+            + "  sub @VF_IT_TF_PREV uni0066.cursive' @VF_IT_TF_RAW by liga_it_f_tf_mid;\n"
+            + "} vf_it_tf_chain_mid;\n\n"
+            + "lookup vf_it_tf_chain_end {\n"
+            + "  sub @VF_IT_TF_PREV uni0074.cursive' by liga_it_t_tf_end;\n"
+            + "  sub @VF_IT_TF_PREV uni0066.cursive' by liga_it_f_tf_end;\n"
+            + "} vf_it_tf_chain_end;\n\n"
+            + "lookup vf_it_cursive_ligs {\n" + "\n".join(vf_it_lines) + "\n} vf_it_cursive_ligs;\n\n"
+            + f"@VF_IT_L_PREV = [{open_cls} liga_it_l_mid];\n\n"
+            + "lookup vf_it_l_chain_open {\n" + open_rules + "\n} vf_it_l_chain_open;\n\n"
+            + "lookup vf_it_l_chain_mid {\n  sub @VF_IT_L_PREV uni006C.cursive' uni006C.cursive by liga_it_l_mid;\n} vf_it_l_chain_mid;\n\n"
+            + "lookup vf_it_l_chain_end {\n  sub @VF_IT_L_PREV uni006C.cursive' by liga_it_l_end;\n} vf_it_l_chain_end;\n\n"
+            + "feature ss99 {\n"
+            + "  lookup exact_pre;\n"
+            + "  lookup exact_ligas;\n"
+            + "  lookup vf_it_tf_chain_start;\n"
+            + "  lookup vf_it_tf_chain_mid;\n"
+            + "  lookup vf_it_tf_chain_end;\n"
+            + "  lookup vf_it_cursive_ligs;\n"
+            + "  lookup vf_it_l_chain_open;\n"
+            + "  lookup vf_it_l_chain_mid;\n"
+            + "  lookup vf_it_l_chain_end;\n"
+            + "} ss99;\n\n"
+            + "lookup vf_ss04_it_chain_off {\n" + "\n".join(ss04_it_single) + "\n} vf_ss04_it_chain_off;\n\n"
+            + "lookup vf_ss04_it_liga_off {\n" + "\n".join(ss04_it_multi) + "\n} vf_ss04_it_liga_off;\n\n"
+            + "feature ss04 {\n"
+            + "  lookup vf_ss04_it_chain_off;\n"
+            + "  lookup vf_ss04_it_liga_off;\n"
+            + "} ss04;\n\n"
+            + "feature ss03 {\n" + "\n".join(ss03_cur_rules) + "\n} ss03;\n"
+        )
+        # Also allow individual cv30-cv49 to revert .cursive -> .ss03
+        for i, c in enumerate(cur_chars):
+            vf_extra_fea += f"\nfeature cv{30 + i} {{\n  sub uni{ord(c):04X}.cursive by uni{ord(c):04X}.ss03;\n}} cv{30 + i};\n"
+        addOpenTypeFeaturesFromString(fb.font, base_fea + vf_extra_fea)
 
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     fb.font["head"].fontRevision = VERSION_FLOAT
@@ -331,6 +433,61 @@ def build_variable_font(glyphs, ligs, tiles, out_ttf):
             ds.addInstance(inst)
 
         vf, _, _ = varLib.build(ds)
+
+        # Attach OpenType FeatureVariations: at slnt -10..-5 (normalized -1.0..-0.5),
+        # enable cursive lowercase letters (rvrn) and cursive ligatures/chains (liga) by default.
+        from fontTools.varLib.featureVars import addFeatureVariations
+        from fontTools.ttLib.tables import otTables as ot
+        from .glyphs.italic_cursive import build_italic_cursive as _bic
+        _cur_chars = sorted(_bic().keys())
+        _rvrn_map = {f"uni{ord(c):04X}": f"uni{ord(c):04X}.cursive" for c in _cur_chars}
+        addFeatureVariations(vf, [([{"slnt": (-1.0, -0.5)}], _rvrn_map)], featureTag="rvrn")
+
+        # Swap feature 'liga' to use the italic-cursive lookup list (captured in ss99) at slnt -10..-5
+        gsub = vf["GSUB"].table
+        ss99_rec = None
+        liga_idx = None
+        for idx, rec in enumerate(gsub.FeatureList.FeatureRecord):
+            if rec.FeatureTag == "ss99":
+                ss99_rec = rec
+            elif rec.FeatureTag == "liga" and liga_idx is None:
+                liga_idx = idx
+        if ss99_rec is not None and liga_idx is not None:
+            fv = gsub.FeatureVariations
+            # Reuse the exact ConditionSet already built by addFeatureVariations for rvrn
+            cond_set = fv.FeatureVariationRecord[0].ConditionSet
+            alt_liga = ot.Feature()
+            alt_liga.FeatureParams = None
+            alt_liga.LookupListIndex = list(ss99_rec.Feature.LookupListIndex)
+            alt_liga.LookupCount = len(alt_liga.LookupListIndex)
+            fsub = ot.FeatureTableSubstitutionRecord()
+            fsub.FeatureIndex = liga_idx
+            fsub.Feature = alt_liga
+            # Append into existing FeatureVariationRecord[0] so both rvrn & liga switch together
+            fv_rec = fv.FeatureVariationRecord[0]
+            fv_rec.FeatureTableSubstitution.SubstitutionRecord.append(fsub)
+            fv_rec.FeatureTableSubstitution.SubstitutionCount = len(
+                fv_rec.FeatureTableSubstitution.SubstitutionRecord
+            )
+            # Remove temporary helper feature tag ss99 (keep its lookups in LookupList)
+            ss99_idx = gsub.FeatureList.FeatureRecord.index(ss99_rec)
+            gsub.FeatureList.FeatureRecord.pop(ss99_idx)
+            gsub.FeatureList.FeatureCount = len(gsub.FeatureList.FeatureRecord)
+            # Remap FeatureIndex references in ScriptList & FeatureVariations above ss99_idx
+            def _remap_idx(lst):
+                return [i - 1 if i > ss99_idx else i for i in lst if i != ss99_idx]
+            for srec in gsub.ScriptList.ScriptRecord:
+                sc = srec.Script
+                if sc.DefaultLangSys is not None:
+                    sc.DefaultLangSys.FeatureIndex = _remap_idx(sc.DefaultLangSys.FeatureIndex)
+                    sc.DefaultLangSys.FeatureCount = len(sc.DefaultLangSys.FeatureIndex)
+                for lrec in sc.LangSysRecord:
+                    lrec.LangSys.FeatureIndex = _remap_idx(lrec.LangSys.FeatureIndex)
+                    lrec.LangSys.FeatureCount = len(lrec.LangSys.FeatureIndex)
+            for rec in fv.FeatureVariationRecord:
+                for sr in rec.FeatureTableSubstitution.SubstitutionRecord:
+                    if sr.FeatureIndex > ss99_idx:
+                        sr.FeatureIndex -= 1
 
         # Clean default naming for the combined VF
         name_tbl = vf["name"]
