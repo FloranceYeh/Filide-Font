@@ -1323,7 +1323,7 @@ a === b && a !== 0  ~>  <~  ~~>
             }
             xCursor += data ? data.w : cellW;
           } else {
-            const data = GLYPHS[tok.val];
+            const data = resolveGlyphData(tok.val);
             if (data && data.d) {
               paths += `  <path transform="translate(${xCursor.toFixed(2)}, ${yOff.toFixed(2)})" d="${data.d}" />\n`;
             }
@@ -1467,13 +1467,13 @@ a === b && a !== 0  ~>  <~  ~~>
       const isLig = state.selectedLig !== null && state.selectedLig !== undefined;
       const ch = state.selectedChar;
       if (!isLig && ch === null) return;
-      const data = isLig ? resolveLigatureData(state.selectedLig) : GLYPHS[ch];
+      const data = isLig ? resolveLigatureData(state.selectedLig) : resolveGlyphData(ch);
       const w = isLig ? data.w : 12;
       const showGuides = document.getElementById("inspGuides").checked;
       document.getElementById("inspTitle").textContent = isLig ? state.selectedLig : (ch === " " ? "SPACE" : ch);
       document.getElementById("inspHex").textContent = isLig
         ? `LIGATURE · ${data.len} CHARS`
-        : data.hex;
+        : GLYPHS[ch].hex;
 
       const svgEl = document.getElementById("inspSvg");
       svgEl.setAttribute("viewBox", `0 0 ${w} 24`);
@@ -1532,7 +1532,7 @@ a === b && a !== 0  ~>  <~  ~~>
     }
 
     function buildSingleGlyphSvg(ch) {
-      const data = GLYPHS[ch];
+      const data = resolveGlyphData(ch);
       const strokeColor = state.color === "auto" ? "#0f172a" : state.color;
       const fillLines = (data.fills || []).map(fd => `  <path d="${fd}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const dotLines = (data.dots || []).map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`).join("\n");
@@ -1716,6 +1716,8 @@ a === b && a !== 0  ~>  <~  ~~>
         else delete state.features[tag];
         syncOtButtons();
         renderPreview();
+        renderGlyphGrid();
+        if (state.selectedChar !== null) renderInspector();
       });
     });
 
@@ -1723,6 +1725,8 @@ a === b && a !== 0  ~>  <~  ~~>
       state.features = {};
       syncOtButtons();
       renderPreview();
+      renderGlyphGrid();
+      if (state.selectedChar !== null) renderInspector();
       showToast("已重置 OpenType 特性");
     });
 
