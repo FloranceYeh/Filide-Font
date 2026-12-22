@@ -11,7 +11,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
-from .constants import ADVANCE_UNITS, BASELINE_Y, FONT_VERSION_STR, SCALE, STROKE_GRID, VERSION, VERSION_FLOAT, is_upright_in_italic
+from .constants import ADVANCE_UNITS, BASELINE_Y, FONT_VERSION_STR, SCALE, STROKE_GRID, VERSION, VERSION_FLOAT, is_upright_in_italic, is_fullwidth
 from .geometry import orient_ring
 from .ttf_builder import build_fea_code, lig_glyph_name
 
@@ -140,7 +140,7 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         eff_slant = 0.0 if is_upright_in_italic(code) else slant_deg
         g = polylines_to_vf_glyph(glyphs[ch], stroke_grid, eff_slant)
         tt_glyphs[name] = g
-        metrics[name] = (ADVANCE_UNITS, _lsb(g))
+        metrics[name] = (ADVANCE_UNITS * 2 if is_fullwidth(code) else ADVANCE_UNITS, _lsb(g))
 
     # Cursive lowercase alternates used by VF FeatureVariations (rvrn at slnt -10..-5)
     from .glyphs.italic_cursive import build_italic_cursive

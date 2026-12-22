@@ -10,6 +10,10 @@ import sys
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / 'src'))
+from filide_font.constants import is_fullwidth
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -62,9 +66,15 @@ def main():
         c_counts.add(len(cmap))
 
         # Check advance widths: non-ligatures must be 600
+        def _exp_adv(gname):
+            if gname.startswith("uni") and "." not in gname:
+                cp = int(gname[3:], 16)
+                if is_fullwidth(cp):
+                    return 1200
+            return 600
         bad_adv = [
             g for g in gorder
-            if g != ".notdef" and not g.startswith("liga_") and ft["hmtx"][g][0] != 600
+            if g != ".notdef" and not g.startswith("liga_") and ft["hmtx"][g][0] != _exp_adv(g)
         ]
         if bad_adv:
             fail(errors, f"{fname}: non-600 advance widths found: {bad_adv[:10]}")

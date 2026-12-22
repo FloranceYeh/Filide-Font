@@ -6,7 +6,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from shapely.geometry import Polygon, MultiPolygon
 
-from .constants import ADVANCE_UNITS, FONT_VERSION_STR, VERSION, VERSION_FLOAT, is_upright_in_italic
+from .constants import ADVANCE_UNITS, FONT_VERSION_STR, VERSION, VERSION_FLOAT, is_upright_in_italic, is_fullwidth
 from .geometry import polyline_to_font_geom, orient_ring
 
 
@@ -514,7 +514,7 @@ def build_font_with_ligatures(
         geom = polyline_to_font_geom(src_pl, slant_deg=eff_slant, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
-        metrics[name] = (ADVANCE_UNITS, lsb)
+        metrics[name] = (ADVANCE_UNITS * 2 if is_fullwidth(code) else ADVANCE_UNITS, lsb)
 
     # Single-cell connecting tiles (exact advance = 600)
     for tname, pls in tiles.items():
