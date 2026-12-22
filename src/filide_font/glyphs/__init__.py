@@ -14,3 +14,4 @@ def build_all_glyphs():
     glyphs.update(programming_ext.build(glyphs))
     glyphs.update(v23_ext.build(glyphs))
     return glyphs
+from .italic_cursive import build_italic_cursive

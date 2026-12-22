@@ -347,13 +347,19 @@ def build_font_with_ligatures(
     )
     metrics[".notdef"] = (ADVANCE_UNITS, 0)
 
+    cursive_map = {}
+    if is_italic:
+        from .glyphs.italic_cursive import build_italic_cursive
+        cursive_map = build_italic_cursive()
+
     for ch in sorted(glyphs.keys(), key=ord):
         code = ord(ch)
         name = f"uni{code:04X}"
         glyph_order.append(name)
         cmap[code] = name
         eff_slant = 0.0 if is_upright_in_italic(code) else slant_deg
-        geom = polyline_to_font_geom(glyphs[ch], slant_deg=eff_slant, stroke_grid=stroke_grid)
+        src_pl = cursive_map.get(ch, glyphs[ch])
+        geom = polyline_to_font_geom(src_pl, slant_deg=eff_slant, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS, lsb)
