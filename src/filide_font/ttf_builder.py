@@ -38,11 +38,15 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_fea_code(lig_sorted, cv11_chars=None):
-    if cv11_chars is None:
+def build_fea_code(lig_sorted, ss03_chars=None):
+    if ss03_chars is None:
         from .glyphs.italic_cursive import build_italic_cursive
-        cv11_chars = sorted(build_italic_cursive().keys())
-    cv11_rules = "\n".join(f"  sub uni{ord(c):04X} by uni{ord(c):04X}.cv11;" for c in cv11_chars)
+        ss03_chars = sorted(build_italic_cursive().keys())
+    ss03_rules = "\n".join(f"  sub uni{ord(c):04X} by uni{ord(c):04X}.ss03;" for c in ss03_chars)
+    italic_cv_blocks = "\n\n".join(
+        f"feature cv{30 + i} {{\n  sub uni{ord(c):04X} by uni{ord(c):04X}.ss03;\n}} cv{30 + i};"
+        for i, c in enumerate(ss03_chars)
+    )
     skip_rigid = {"--", "---", "___", "##", "###", "####", "~~", "==", "===", "=>", "<=", ">=", "!=", ":=", "|=", "/=", "#=", "-|", "|-", "->", "<-", "-~", "~-", "~@", "=@", "@=", "-@", "@-", "_@", "@_"}
     exact_rules = []
     for seq in lig_sorted:
@@ -321,9 +325,11 @@ feature cv10 {{
   sub uni002A by uni002A.cv10;
 }} cv10;
 
-feature cv11 {{
-{cv11_rules}
-}} cv11;
+feature ss03 {{
+{ss03_rules}
+}} ss03;
+
+{italic_cv_blocks}
 """
     return fea_code
 

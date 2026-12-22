@@ -88,7 +88,7 @@ def main():
     tiles.update(build_alternates())
     from filide_font.glyphs.italic_cursive import build_italic_cursive
     for _ch in sorted(build_italic_cursive().keys()):
-        tiles[f"uni{ord(_ch):04X}.cv11"] = glyphs[_ch]
+        tiles[f"uni{ord(_ch):04X}.ss03"] = glyphs[_ch]
 
     out_ttf = DIST / "FilideFont-Regular.ttf"
     build_font_with_ligatures(glyphs, ligs, tiles, str(out_ttf))
