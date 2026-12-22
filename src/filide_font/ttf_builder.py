@@ -263,6 +263,19 @@ feature liga {{
   lookup exact_pre;
   lookup exact_ligas;
 }} liga;
+
+feature zero {{
+  sub uni0030 by uni0030.zero;
+}} zero;
+
+feature ss01 {{
+  sub uni0030 by uni0030.plain;
+}} ss01;
+
+feature ss02 {{
+  sub uni0061 by uni0061.ss02;
+  sub uni0067 by uni0067.ss02;
+}} ss02;
 """
     return fea_code
 

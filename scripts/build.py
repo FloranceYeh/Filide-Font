@@ -21,6 +21,7 @@ from filide_font import (
 )
 from filide_font.constants import FONT_VERSION_STR, VERSION
 from filide_font.geometry import split_strokes_and_dots, split_strokes_dots_fills
+from filide_font.glyphs.alternates import build_alternates
 
 STATIC_INSTANCES = [
     ("Light",        "Light",        300,   0.0, False),
@@ -89,6 +90,7 @@ def main():
         )
     ligs, applied = build_all_ligatures(glyphs, overrides_path=overrides_path)
     tiles = build_connecting_tiles()
+    tiles.update(build_alternates())
 
     out_ttf = DIST / "FilideFont-Regular.ttf"
     build_font_with_ligatures(glyphs, ligs, tiles, str(out_ttf))
