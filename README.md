@@ -18,7 +18,7 @@
 
 ```text
 FilideFont/
-├── VERSION                          # 统一版本源（2.4.0）
+├── VERSION                          # 统一版本源（2.5.0）
 ├── README.md                        # 说明文档
 ├── LICENSE                          # GNU GPL v3 许可证
 ├── requirements.txt                 # Python 依赖清单
@@ -73,7 +73,7 @@ FilideFont/
 ## 字体度量（Metrics）
 
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
-- **版本**：`Version 2.400`（`VERSION`: `2.4.0`）
+- **版本**：`Version 2.500`（`VERSION`: `2.5.0`）
 - **字形总数**：`1162`（`894` 个 Unicode 字符、`147` 个静态连字、`120` 个链式切片与风格变体［`109` 切片 + `11` 独立变体］及 `.notdef`）
 - **OpenType GSUB 特性**：`15` 项（`calt`、`liga`、`zero`、`ss01`、`ss02`、`cv01`–`cv10`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 8 个命名实例

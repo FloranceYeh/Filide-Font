@@ -241,7 +241,7 @@ def make_hero():
     draw.ellipse((bx + 14 * SS, by + 11 * SS, bx + 22 * SS, by + 19 * SS), fill=hex_rgba("#818cf8"))
     draw.text((bx + 24 * SS, by + 7 * SS), badge_text, fill=hex_rgba("#c7d2fe"), font=f_badge)
 
-    pills = ["1151 Glyphs", "147 Ligatures", "109 Chaining Tiles"]
+    pills = ["1162 Glyphs", "147 Ligatures", "109 Chaining Tiles"]
     px_cursor = W - pad - 48 * SS
     for text in reversed(pills):
         tw = int(draw.textlength(text, font=f_pill))
