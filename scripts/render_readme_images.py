@@ -241,7 +241,7 @@ def make_hero():
     draw.ellipse((bx + 14 * SS, by + 11 * SS, bx + 22 * SS, by + 19 * SS), fill=hex_rgba("#818cf8"))
     draw.text((bx + 24 * SS, by + 7 * SS), badge_text, fill=hex_rgba("#c7d2fe"), font=f_badge)
 
-    pills = ["318 Glyphs", "147 Ligatures", "75 Chaining Tiles"]
+    pills = ["1151 Glyphs", "147 Ligatures", "109 Chaining Tiles"]
     px_cursor = W - pad - 48 * SS
     for text in reversed(pills):
         tw = int(draw.textlength(text, font=f_pill))
@@ -308,7 +308,7 @@ def make_ligatures():
     # Header
     draw.text((pad_x, 28 * SS), "Filide Font  ·  Ligatures & Chaining Overview", fill=hex_rgba("#0f172a"), font=f_title)
     draw.text((pad_x, 58 * SS), "Arrows, flared double-rails, barrier breaks, smooth waves, @ rounded wraps, and bracket ligatures", fill=hex_rgba("#64748b"), font=f_sub)
-    tag = "147 Ligatures  ·  75 Chaining Tiles"
+    tag = "147 Ligatures  ·  109 Chaining Tiles"
     tw = int(draw.textlength(tag, font=f_tag))
     draw.rounded_rectangle((W - pad_x - tw - 28 * SS, 34 * SS, W - pad_x, 64 * SS), radius=15 * SS, fill=hex_rgba("#eef2ff"), outline=hex_rgba("#c7d2fe"), width=1 * SS)
     draw.text((W - pad_x - tw - 14 * SS, 42 * SS), tag, fill=hex_rgba("#4f46e5"), font=f_tag)
