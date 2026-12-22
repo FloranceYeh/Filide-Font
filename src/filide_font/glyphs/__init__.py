@@ -1,6 +1,6 @@
 """Glyph aggregator: 95 printable ASCII + Latin-1 Supplement + non-CJK symbols + Console UI."""
 
-from . import letters_upper, letters_lower, digits, symbols, latin_ext, symbols_ext, console_ui
+from . import letters_upper, letters_lower, digits, symbols, latin_ext, symbols_ext, console_ui, programming_ext
 
 
 def build_all_glyphs():
@@ -11,4 +11,5 @@ def build_all_glyphs():
     glyphs.update(latin_ext.build(glyphs))
     glyphs.update(symbols_ext.build(glyphs))
     glyphs.update(console_ui.build())
+    glyphs.update(programming_ext.build(glyphs))
     return glyphs
