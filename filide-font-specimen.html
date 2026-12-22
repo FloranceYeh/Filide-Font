@@ -119,6 +119,8 @@
           <button type="button" data-preset="code" class="preset-btn px-2.5 py-1 text-xs rounded-md panel hover:opacity-80">代码</button>
           <button type="button" data-preset="nums" class="preset-btn px-2.5 py-1 text-xs rounded-md panel hover:opacity-80">数字/符号</button>
           <button type="button" data-preset="alpha" class="preset-btn px-2.5 py-1 text-xs rounded-md panel hover:opacity-80">字母表</button>
+            <button type="button" data-preset="chains" class="preset-btn px-2.5 py-1 text-xs rounded-md panel hover:opacity-80">无限连字</button>
+            <button type="button" data-preset="cursive" class="preset-btn px-2.5 py-1 text-xs rounded-md panel hover:opacity-80">手写斜体</button>
         </div>
         <div class="flex items-center gap-2">
           <button id="toggleLig" type="button" class="px-2.5 py-1 text-xs rounded-md panel flex items-center gap-1.5 hover:opacity-85">
@@ -207,8 +209,14 @@ a === b && a !== 0  ~>  <~  ~~>
             <button type="button" id="otResetBtn" class="px-2 py-1 text-xs rounded-md panel hover:opacity-80">重置</button>
           </div>
         </div>
-        <div id="otItalicRow" class="mt-2 pt-2 border-t flex flex-wrap items-center gap-1" style="border-color: var(--border);">
-          <span class="text-[11px] font-medium mr-1" style="color: var(--muted);">斜体单字原样</span>
+        <div class="mt-2 pt-2 border-t flex items-center gap-2" style="border-color: var(--border);">
+          <button type="button" id="otItalicToggle" class="text-[11px] font-medium px-2 py-0.5 rounded-md panel hover:opacity-80 flex items-center gap-1">
+            <span>斜体单字原样 (cv30–cv49)</span>
+            <span id="otItalicChevron" class="opacity-65">▸</span>
+          </button>
+          <span id="otItalicHint" class="text-[11px]" style="color: var(--muted);">开启斜体时自动展开</span>
+        </div>
+        <div id="otItalicRow" class="mt-1.5 flex-wrap items-center gap-1 hidden">
           <button type="button" data-ot="cv30" title="cv30: Upright-style Italic a (斜体 a 用原样)" class="ot-toggle tab-btn px-1.5 py-0.5 text-[11px] rounded-md panel font-mono">cv30<span class="opacity-65 ml-1">a</span></button>
           <button type="button" data-ot="cv31" title="cv31: Upright-style Italic b (斜体 b 用原样)" class="ot-toggle tab-btn px-1.5 py-0.5 text-[11px] rounded-md panel font-mono">cv31<span class="opacity-65 ml-1">b</span></button>
           <button type="button" data-ot="cv32" title="cv32: Upright-style Italic d (斜体 d 用原样)" class="ot-toggle tab-btn px-1.5 py-0.5 text-[11px] rounded-md panel font-mono">cv32<span class="opacity-65 ml-1">d</span></button>
@@ -257,11 +265,15 @@ a === b && a !== 0  ~>  <~  ~~>
     <section class="panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-semibold">完整字符集 (95 ASCII)</h2>
-          <p class="text-xs mt-0.5" style="color: var(--muted);">点击任意字符查看骨架比例、复制或下载独立 SVG</p>
+          <h2 id="charsetHeading" class="text-base font-semibold">完整字符集 (1010 字符)</h2>
+          <p class="text-xs mt-0.5" style="color: var(--muted);">支持按字符或码点（如 U+3010 / 2500）搜索；点击查看骨架比例、复制或下载 SVG</p>
         </div>
         <div class="flex flex-wrap gap-1.5" id="filterTabs">
-          <button type="button" data-filter="all" class="tab-btn active px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">全部 (894)</button>
+          <div class="relative flex items-center mr-1">
+            <input id="glyphSearch" type="text" placeholder="搜字符 / 码点..." class="w-36 sm:w-44 pl-2.5 pr-7 py-1.5 text-xs rounded-lg border outline-none" style="background: var(--panel-soft); border-color: var(--border); color: var(--fg);" />
+            <button id="glyphSearchClear" type="button" title="清除搜索" class="hidden absolute right-1.5 text-xs px-1 opacity-60 hover:opacity-100">✕</button>
+          </div>
+          <button type="button" data-filter="all" class="tab-btn active px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">全部 (1010)</button>
           <button type="button" data-filter="upper" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">A–Z</button>
           <button type="button" data-filter="lower" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">a–z</button>
           <button type="button" data-filter="digits" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">0–9</button>
@@ -273,6 +285,7 @@ a === b && a !== 0  ~>  <~  ~~>
           <button type="button" data-filter="console_ui" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">Console UI</button>
           <button type="button" data-filter="supsub" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">上/下标</button>
           <button type="button" data-filter="braille" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">Braille</button>
+          <button type="button" data-filter="fullwidth" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">全角 (116)</button>
         </div>
       </div>
 
@@ -282,7 +295,7 @@ a === b && a !== 0  ~>  <~  ~~>
     <section class="panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-semibold">编程连字 (84 Fira Code Style)</h2>
+          <h2 id="ligatureHeading" class="text-base font-semibold">编程连字 (147 基础连字)</h2>
           <p class="text-xs mt-0.5" style="color: var(--muted);">已写入 TTF 的 OpenType liga / calt 表，VS Code 等编辑器开箱即用；点击卡片复制 SVG</p>
         </div>
         <span class="text-xs px-2.5 py-1 rounded-full panel-soft font-mono" style="color: var(--muted);">1200 / 1800 / 2400 em</span>
@@ -315,6 +328,8 @@ a === b && a !== 0  ~>  <~  ~~>
         </div>
         <div class="rounded-lg p-3 panel-soft font-mono text-[11px] break-all max-h-24 overflow-y-auto" style="color: var(--muted);" id="inspPathText"></div>
         <div class="grid grid-cols-2 gap-2.5">
+          <button id="inspCopyCharBtn" type="button" class="py-2 rounded-lg text-xs font-medium panel hover:opacity-85 transition">复制字符</button>
+          <button id="inspCopyHexBtn" type="button" class="py-2 rounded-lg text-xs font-medium panel hover:opacity-85 transition">复制码点</button>
           <button id="inspCopyBtn" type="button" class="py-2 rounded-lg text-xs font-medium panel hover:opacity-85 transition">复制 SVG 代码</button>
           <button id="inspDownloadBtn" type="button" class="py-2 rounded-lg text-xs font-medium text-white hover:opacity-90 transition" style="background: var(--accent);">下载 SVG</button>
         </div>
@@ -344,7 +359,9 @@ a === b && a !== 0  ~>  <~  ~~>
       pangram: "The quick brown fox\njumps over 13 lazy dogs.",
       code: "const fn = (a, b) => a === b && a !== 0;\nval?.trim() ?? \"\" |> log; // <= >= <>",
       nums: "0123456789  .,:;!?\n()[]{}<> -_+=/\\| @#$%^&*",
-      alpha: "ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\nabcdefghijklm\nnopqrstuvwxyz"
+      alpha: "ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\nabcdefghijklm\nnopqrstuvwxyz",
+      chains: "<------>  ======>  ~~~~~~>\n~~@~~  =||=  -||-  <=<  =/=\n<!--  </>  #(  (#  #)  ::=",
+      cursive: "allll Callll ellll kllll\nftftf tftftf fi ffi\naffinity filter office"
     };
 
     const state = {
@@ -358,7 +375,11 @@ a === b && a !== 0  ~>  <~  ~~>
       italic: false,
       slantDeg: 10,
       filter: "all",
+      search: "",
+      visibleGlyphs: [],
+      italicRowOpen: false,
       selectedChar: null,
+      selectedLig: null,
       features: {}
     };
 
@@ -1525,6 +1546,8 @@ a === b && a !== 0  ~>  <~  ~~>
     function renderLigatureGrid() {
       const grid = document.getElementById("ligatureGrid");
       const keys = Object.keys(LIGATURES).sort((a, b) => (b.length - a.length) || a.localeCompare(b));
+      const ligHeading = document.getElementById("ligatureHeading");
+      if (ligHeading) ligHeading.textContent = `编程连字 (${keys.length} 基础 + 手写/直立字母连字)`;
       const color = activeStrokeColor();
       grid.innerHTML = keys.map(seq => {
         const data = resolveLigatureData(seq);
@@ -1555,6 +1578,7 @@ a === b && a !== 0  ~>  <~  ~~>
       if (code < 128) return "symbols";
       if (code >= 0x00C0 && code <= 0x017F) return "latin_ext";
       if (code >= 0x0391 && code <= 0x03C9) return "greek";
+      if (code === 0x3000 || (code >= 0x3001 && code <= 0x303F) || (code >= 0xFF01 && code <= 0xFF5E) || code === 0xFFE0 || code === 0xFFE1 || code === 0xFFE3 || code === 0xFFE5) return "fullwidth";
       if (code >= 0x2800 && code <= 0x28FF) return "braille";
       if ((code >= 0x2070 && code <= 0x209F) || code === 0x00B2 || code === 0x00B3 || code === 0x00B9) return "supsub";
       if (code >= 0x2500 && code <= 0x257F) return "box";
@@ -1577,8 +1601,31 @@ a === b && a !== 0  ~>  <~  ~~>
     function renderGlyphGrid() {
       const grid = document.getElementById("glyphGrid");
       const keys = Object.keys(GLYPHS).sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
-      const filtered = keys.filter(ch => state.filter === "all" || classifyChar(ch) === state.filter);
+      const q = (state.search || "").trim().toLowerCase();
+      const qHex = q.replace(/^(u\+|0x)/, "");
+      const filtered = keys.filter(ch => {
+        if (state.filter !== "all" && classifyChar(ch) !== state.filter) return false;
+        if (!q) return true;
+        const hexRaw = GLYPHS[ch].hex.toLowerCase();
+        const hexNum = hexRaw.replace(/^u\+/, "");
+        return ch.toLowerCase() === q || ch.includes(state.search.trim()) || hexRaw.includes(q) || (qHex && hexNum.includes(qHex));
+      });
+      state.visibleGlyphs = filtered;
+      const chHeading = document.getElementById("charsetHeading");
+      if (chHeading) {
+        chHeading.textContent = q
+          ? `完整字符集（匹配 ${filtered.length} / ${keys.length}）`
+          : `完整字符集 (${keys.length} 字符)`;
+      }
+      const allBtn = document.querySelector('#filterTabs button[data-filter="all"]');
+      if (allBtn) allBtn.textContent = `全部 (${keys.length})`;
+      const fwBtn = document.querySelector('#filterTabs button[data-filter="fullwidth"]');
+      if (fwBtn) fwBtn.textContent = `全角 (${keys.filter(c => classifyChar(c) === "fullwidth").length})`;
       const color = activeStrokeColor();
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs" style="color: var(--muted);">未找到匹配「${q.replace(/</g, "&lt;")}」的字符</div>`;
+        return;
+      }
 
       grid.innerHTML = filtered.map(ch => {
         const label = ch === " " ? "SPC" : ch.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1605,7 +1652,7 @@ a === b && a !== 0  ~>  <~  ~~>
       const ch = state.selectedChar;
       if (!isLig && ch === null) return;
       const data = isLig ? resolveLigatureData(state.selectedLig) : resolveGlyphData(ch);
-      const w = isLig ? data.w : 12;
+      const w = isLig ? data.w : (data.w || 12);
       const showGuides = document.getElementById("inspGuides").checked;
       document.getElementById("inspTitle").textContent = isLig ? state.selectedLig : (ch === " " ? "SPACE" : ch);
       document.getElementById("inspHex").textContent = isLig
@@ -1674,7 +1721,7 @@ a === b && a !== 0  ~>  <~  ~~>
       const fillLines = (data.fills || []).map(fd => `  <path d="${fd}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const dotLines = (data.dots || []).map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const inner = [fillLines, data.d ? `  <path d="${data.d}" />` : "", dotLines].filter(Boolean).join("\n");
-      const _vw = (info && info.w) ? info.w : 12;
+      const _vw = (data && data.w) ? data.w : 12;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${_vw} 24" width="${_vw * 10}" height="240" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${inner}\n</svg>`;
     }
 
@@ -1743,12 +1790,36 @@ a === b && a !== 0  ~>  <~  ~~>
       });
     });
 
+    function syncItalicRow() {
+      const row = document.getElementById("otItalicRow");
+      const chev = document.getElementById("otItalicChevron");
+      const hint = document.getElementById("otItalicHint");
+      if (!row) return;
+      row.classList.toggle("hidden", !state.italicRowOpen);
+      row.classList.toggle("flex", state.italicRowOpen);
+      if (chev) chev.textContent = state.italicRowOpen ? "▾" : "▸";
+      if (hint) hint.textContent = state.italic ? "当前已开启斜体" : "开启斜体时自动展开";
+    }
+
+    document.getElementById("otItalicToggle").addEventListener("click", () => {
+      state.italicRowOpen = !state.italicRowOpen;
+      syncItalicRow();
+    });
+
     document.querySelectorAll(".preset-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         const key = btn.getAttribute("data-preset");
         const txt = PRESETS[key];
         document.getElementById("previewInput").value = txt;
         state.text = txt;
+        if (key === "cursive" && !state.italic) {
+          state.italic = true;
+          state.italicRowOpen = true;
+          document.getElementById("italicDot").style.background = "var(--accent)";
+          syncItalicRow();
+          renderLigatureGrid();
+          renderGlyphGrid();
+        }
         renderPreview();
       });
     });
@@ -1767,7 +1838,9 @@ a === b && a !== 0  ~>  <~  ~~>
 
     document.getElementById("toggleItalic").addEventListener("click", () => {
       state.italic = !state.italic;
+      state.italicRowOpen = state.italic;
       document.getElementById("italicDot").style.background = state.italic ? "var(--accent)" : "var(--muted)";
+      syncItalicRow();
       renderPreview();
       renderLigatureGrid();
       renderGlyphGrid();
@@ -1803,8 +1876,33 @@ a === b && a !== 0  ~>  <~  ~~>
       if (e.target.id === "inspectorModal") closeInspector();
     });
     document.getElementById("inspGuides").addEventListener("change", renderInspector);
+    document.getElementById("inspCopyCharBtn").addEventListener("click", () => {
+      if (state.selectedLig !== null) copyText(state.selectedLig);
+      else if (state.selectedChar !== null) copyText(state.selectedChar);
+    });
+    document.getElementById("inspCopyHexBtn").addEventListener("click", () => {
+      if (state.selectedLig !== null) copyText(state.selectedLig);
+      else if (state.selectedChar !== null) copyText(GLYPHS[state.selectedChar].hex);
+    });
     document.getElementById("inspCopyBtn").addEventListener("click", () => {
-      if (state.selectedChar !== null) copyText(buildSingleGlyphSvg(state.selectedChar));
+      const svgEl = document.getElementById("inspSvg");
+      if (svgEl && svgEl._standalone) copyText(svgEl._standalone);
+      else if (state.selectedChar !== null) copyText(buildSingleGlyphSvg(state.selectedChar));
+    });
+
+    const glyphSearchEl = document.getElementById("glyphSearch");
+    const glyphSearchClear = document.getElementById("glyphSearchClear");
+    glyphSearchEl.addEventListener("input", () => {
+      state.search = glyphSearchEl.value;
+      glyphSearchClear.classList.toggle("hidden", !state.search);
+      renderGlyphGrid();
+    });
+    glyphSearchClear.addEventListener("click", () => {
+      glyphSearchEl.value = "";
+      state.search = "";
+      glyphSearchClear.classList.add("hidden");
+      glyphSearchEl.focus();
+      renderGlyphGrid();
     });
     document.getElementById("inspDownloadBtn").addEventListener("click", () => {
       if (state.selectedChar === null) return;
@@ -1822,7 +1920,20 @@ a === b && a !== 0  ~>  <~  ~~>
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && state.selectedChar !== null) closeInspector();
+      const isOpen = state.selectedChar !== null || state.selectedLig !== null;
+      if (!isOpen) return;
+      if (e.key === "Escape") {
+        closeInspector();
+      } else if (state.selectedChar !== null && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        const list = state.visibleGlyphs || [];
+        const idx = list.indexOf(state.selectedChar);
+        if (idx >= 0 && list.length > 1) {
+          e.preventDefault();
+          const next = (idx + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+          state.selectedChar = list[next];
+          renderInspector();
+        }
+      }
     });
 
     // Restore theme preference safely
