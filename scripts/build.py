@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Build FilideFont-Regular.ttf and export JSON metadata into dist/."""
+"""Build FilideFont static weights, Italic, Variable Font, WOFF2, and JSON metadata."""
 
 import json
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
+WEIGHTS_TTF = DIST / "weights" / "ttf"
+WEIGHTS_WOFF2 = DIST / "weights" / "woff2"
 sys.path.insert(0, str(ROOT / "src"))
 
 from filide_font import (
@@ -16,11 +19,67 @@ from filide_font import (
     build_font_with_ligatures,
     build_variable_font,
 )
+from filide_font.constants import FONT_VERSION_STR, VERSION
 from filide_font.geometry import split_strokes_and_dots, split_strokes_dots_fills
+
+STATIC_INSTANCES = [
+    ("Light",        "Light",        300,   0.0, False),
+    ("Regular",      "Regular",      400,   0.0, False),
+    ("Medium",       "Medium",       500,   0.0, False),
+    ("SemiBold",     "SemiBold",     600,   0.0, False),
+    ("Bold",         "Bold",         700,   0.0, True),
+    ("LightItalic",  "Light Italic", 300, -10.0, False),
+    ("Italic",       "Italic",       400, -10.0, False),
+    ("BoldItalic",   "Bold Italic",  700, -10.0, True),
+]
+
+
+def _set_instance_names(ft, file_stem, subfamily, weight_cls, slnt, is_bold):
+    is_italic = slnt < 0
+    ver_parts = VERSION.split(".")
+    ver_id = f"{VERSION}.0" if len(ver_parts) == 2 else VERSION
+    ps_name = f"FilideFont-{file_stem}"
+    full_name = f"Filide Font {subfamily}" if subfamily != "Regular" else "Filide Font"
+    uniq_id = f"{ps_name}-{ver_id}"
+
+    name_tbl = ft["name"]
+    name_tbl.setName("Filide Font", 1, 3, 1, 0x409)
+    name_tbl.setName(subfamily, 2, 3, 1, 0x409)
+    name_tbl.setName(uniq_id, 3, 3, 1, 0x409)
+    name_tbl.setName(full_name, 4, 3, 1, 0x409)
+    name_tbl.setName(FONT_VERSION_STR, 5, 3, 1, 0x409)
+    name_tbl.setName(ps_name, 6, 3, 1, 0x409)
+    name_tbl.setName("Filide Font", 16, 3, 1, 0x409)
+    name_tbl.setName(subfamily, 17, 3, 1, 0x409)
+
+    if "OS/2" in ft:
+        ft["OS/2"].usWeightClass = weight_cls
+        fs_sel = ft["OS/2"].fsSelection
+        fs_sel &= ~((1 << 0) | (1 << 5) | (1 << 6))  # clear ITALIC, BOLD, REGULAR
+        if is_italic:
+            fs_sel |= (1 << 0)
+        if is_bold:
+            fs_sel |= (1 << 5)
+        if not is_italic and not is_bold and weight_cls == 400:
+            fs_sel |= (1 << 6)
+        ft["OS/2"].fsSelection = fs_sel
+    if "head" in ft:
+        mac_style = ft["head"].macStyle
+        mac_style &= ~((1 << 0) | (1 << 1))
+        if is_bold:
+            mac_style |= (1 << 0)
+        if is_italic:
+            mac_style |= (1 << 1)
+        ft["head"].macStyle = mac_style
+    if "post" in ft:
+        ft["post"].italicAngle = float(slnt)
 
 
 def main():
     DIST.mkdir(parents=True, exist_ok=True)
+    WEIGHTS_TTF.mkdir(parents=True, exist_ok=True)
+    WEIGHTS_WOFF2.mkdir(parents=True, exist_ok=True)
+
     glyphs = build_all_glyphs()
 
     overrides_path = DIST / "dyn_lig_overrides.json"
@@ -47,6 +106,28 @@ def main():
     out_vf = DIST / "FilideFont-VF.ttf"
     build_variable_font(glyphs, ligs, tiles, str(out_vf))
 
+    # Build static TTF weights into dist/weights/ttf/
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    static_ttfs = []
+    for file_stem, subfamily, wght, slnt, is_bold in STATIC_INSTANCES:
+        dest = WEIGHTS_TTF / f"FilideFont-{file_stem}.ttf"
+        if file_stem == "Regular":
+            shutil.copy2(out_ttf, dest)
+        elif file_stem == "Italic":
+            shutil.copy2(out_italic, dest)
+        else:
+            ft = instancer.instantiateVariableFont(
+                TTFont(str(out_vf)),
+                {"wght": float(wght), "slnt": float(slnt)},
+                inplace=False,
+            )
+            _set_instance_names(ft, file_stem, subfamily, wght, slnt, is_bold)
+            ft.save(str(dest))
+        static_ttfs.append(dest)
+    print(f"Saved {len(static_ttfs)} static TTF weights into dist/weights/ttf/.")
+
     # Export JSON metadata into dist/
     glyph_export = {}
     for ch, pls in glyphs.items():
@@ -70,7 +151,6 @@ def main():
     # Export WOFF2 web fonts when brotli is available
     try:
         import brotli  # noqa: F401
-        from fontTools.ttLib import TTFont
 
         for ttf_path in (out_ttf, out_italic, out_vf):
             woff2_path = ttf_path.with_suffix(".woff2")
@@ -82,6 +162,12 @@ def main():
                 f"Saved dist/{woff2_path.name} "
                 f"({woff2_path.stat().st_size / 1024:.1f} KB, -{ratio:.1f}% vs TTF)"
             )
+        for st_ttf in static_ttfs:
+            w2_dest = WEIGHTS_WOFF2 / st_ttf.with_suffix(".woff2").name
+            ft = TTFont(str(st_ttf))
+            ft.flavor = "woff2"
+            ft.save(str(w2_dest))
+        print(f"Saved {len(static_ttfs)} static WOFF2 weights into dist/weights/woff2/.")
     except ImportError:
         print("Skipping WOFF2 export (install brotli to enable).")
 

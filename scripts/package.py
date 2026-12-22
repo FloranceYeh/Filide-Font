@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package FilideFont source and built font into dist/FilideFont-package.zip."""
+"""Package FilideFont into organized folders inside dist/FilideFont-package.zip."""
 
 import zipfile
 from pathlib import Path
@@ -22,20 +22,37 @@ INCLUDE_FILES = [
 def main():
     DIST.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUT_ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
+        # 1. Variable fonts -> fonts/variable/
+        for name in ("FilideFont-VF.ttf", "FilideFont-VF.woff2"):
+            fp = DIST / name
+            if fp.exists():
+                zf.write(fp, f"fonts/variable/{name}")
+
+        # 2. Static TTF weights -> fonts/static/ttf/
+        weights_ttf = DIST / "weights" / "ttf"
+        if weights_ttf.exists():
+            for p in sorted(weights_ttf.glob("*.ttf")):
+                zf.write(p, f"fonts/static/ttf/{p.name}")
+
+        # 3. Static WOFF2 weights -> fonts/static/woff2/
+        weights_w2 = DIST / "weights" / "woff2"
+        if weights_w2.exists():
+            for p in sorted(weights_w2.glob("*.woff2")):
+                zf.write(p, f"fonts/static/woff2/{p.name}")
+
+        # 4. Source & docs -> source/
         for fname in INCLUDE_FILES:
             fp = ROOT / fname
             if fp.exists():
-                zf.write(fp, fname)
-        built_ttf = DIST / "FilideFont-Regular.ttf"
-        if built_ttf.exists():
-            zf.write(built_ttf, "FilideFont-Regular.ttf")
+                zf.write(fp, f"source/{fname}")
         for dname in INCLUDE_DIRS:
             dp = ROOT / dname
             if not dp.exists():
                 continue
             for p in sorted(dp.rglob("*")):
                 if p.is_file() and "__pycache__" not in p.parts:
-                    zf.write(p, p.relative_to(ROOT).as_posix())
+                    zf.write(p, f"source/{p.relative_to(ROOT).as_posix()}")
+
     print(f"Packaged dist/{OUT_ZIP.name}: {OUT_ZIP.stat().st_size:,} bytes")
 
 

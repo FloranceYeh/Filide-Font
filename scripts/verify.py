@@ -156,6 +156,37 @@ def main():
             else:
                 ok(f"filide-font-specimen.html LIGATURES synced ({len(sl)} ligatures)")
 
+    # 5. Check static weights folders (dist/weights/ttf & dist/weights/woff2)
+    expected_weights = [
+        ("Light", 300),
+        ("Regular", 400),
+        ("Medium", 500),
+        ("SemiBold", 600),
+        ("Bold", 700),
+        ("LightItalic", 300),
+        ("Italic", 400),
+        ("BoldItalic", 700),
+    ]
+    w_ttf_dir = DIST / "weights" / "ttf"
+    w_w2_dir = DIST / "weights" / "woff2"
+    w_ok = 0
+    for stem, expected_cls in expected_weights:
+        tf = w_ttf_dir / f"FilideFont-{stem}.ttf"
+        wf = w_w2_dir / f"FilideFont-{stem}.woff2"
+        if not tf.exists():
+            fail(errors, f"Missing static TTF: {tf.relative_to(ROOT)}")
+            continue
+        ft = TTFont(str(tf))
+        cls_val = ft["OS/2"].usWeightClass if "OS/2" in ft else None
+        if cls_val != expected_cls:
+            fail(errors, f"{tf.name}: usWeightClass={cls_val} != {expected_cls}")
+        if not wf.exists() or wf.read_bytes()[:4] != b"wOF2":
+            fail(errors, f"Missing or invalid static WOFF2: {wf.relative_to(ROOT)}")
+            continue
+        w_ok += 1
+    if w_ok == len(expected_weights):
+        ok(f"Static weights complete: {w_ok}/{len(expected_weights)} TTF + WOFF2")
+
     if errors:
         print(f"\nVerification FAILED with {len(errors)} error(s).")
         sys.exit(1)
