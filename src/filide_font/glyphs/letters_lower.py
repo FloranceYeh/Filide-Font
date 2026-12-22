@@ -58,7 +58,7 @@ def build():
     # 'g': x-height top aligned (y=9.0), wide balanced bowl, seamless tangent descender to y=22.0
     g["g"] = [
         carc(cx, YT, RB, 180, 360, 22) + carc(cx, 13.2, RB, 0, 180, 22) + [(XL, YT)],
-        [(XR, YT), (XR, D - RB)] + carc(cx, D - RB, RB, 0, 145, 24),
+        [(XR, X), (XR, D - RB)] + carc(cx, D - RB, RB, 0, 145, 24),
     ]
     # 'h': vertical ascender + single continuous wide circular arch
     g["h"] = [
