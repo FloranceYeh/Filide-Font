@@ -18,7 +18,7 @@
 
 ```text
 FilideFont/
-├── VERSION                          # 统一版本源（2.3.1）
+├── VERSION                          # 统一版本源（2.4.0）
 ├── README.md                        # 说明文档
 ├── LICENSE                          # GNU GPL v3 许可证
 ├── requirements.txt                 # Python 依赖清单
