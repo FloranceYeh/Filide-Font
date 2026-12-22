@@ -276,6 +276,46 @@ feature ss02 {{
   sub uni0061 by uni0061.ss02;
   sub uni0067 by uni0067.ss02;
 }} ss02;
+
+feature cv01 {{
+  sub uni0030 by uni0030.plain;
+}} cv01;
+
+feature cv02 {{
+  sub uni0061 by uni0061.ss02;
+}} cv02;
+
+feature cv03 {{
+  sub uni0067 by uni0067.ss02;
+}} cv03;
+
+feature cv04 {{
+  sub uni0031 by uni0031.cv04;
+}} cv04;
+
+feature cv05 {{
+  sub uni0069 by uni0069.cv05;
+}} cv05;
+
+feature cv06 {{
+  sub uni006C by uni006C.cv06;
+}} cv06;
+
+feature cv07 {{
+  sub uni0034 by uni0034.cv07;
+}} cv07;
+
+feature cv08 {{
+  sub uni0037 by uni0037.cv08;
+}} cv08;
+
+feature cv09 {{
+  sub uni0033 by uni0033.cv09;
+}} cv09;
+
+feature cv10 {{
+  sub uni002A by uni002A.cv10;
+}} cv10;
 """
     return fea_code
 
