@@ -1253,20 +1253,22 @@ a === b && a !== 0  ~>  <~  ~~>
 
     function makeGlyphSvgString(ch, widthPx, heightPx, strokeW, color, showGrid) {
       const data = resolveGlyphData(ch);
+      const vw = (data && data.w) ? data.w : 12;
+      const outW = (vw / 12) * widthPx;
       const d = data ? data.d : "";
       const dots = data && data.dots ? data.dots : [];
       const fills = data && data.fills ? data.fills : [];
       let guides = "";
       if (showGrid) {
         guides = `
-          <rect x="0" y="0" width="12" height="24" fill="none" stroke="var(--grid-line)" stroke-width="0.25" />
-          <line x1="0" y1="4" x2="12" y2="4" stroke="var(--cap-line)" stroke-width="0.22" stroke-dasharray="1 1" />
-          <line x1="0" y1="9" x2="12" y2="9" stroke="var(--cap-line)" stroke-width="0.2" stroke-dasharray="0.8 1.2" />
-          <line x1="0" y1="18" x2="12" y2="18" stroke="var(--base-line)" stroke-width="0.25" />
-          <line x1="0" y1="22" x2="12" y2="22" stroke="var(--grid-line)" stroke-width="0.2" stroke-dasharray="1 1" />
+          <rect x="0" y="0" width="${vw}" height="24" fill="none" stroke="var(--grid-line)" stroke-width="0.25" />
+          <line x1="0" y1="4" x2="${vw}" y2="4" stroke="var(--cap-line)" stroke-width="0.22" stroke-dasharray="1 1" />
+          <line x1="0" y1="9" x2="${vw}" y2="9" stroke="var(--cap-line)" stroke-width="0.2" stroke-dasharray="0.8 1.2" />
+          <line x1="0" y1="18" x2="${vw}" y2="18" stroke="var(--base-line)" stroke-width="0.25" />
+          <line x1="0" y1="22" x2="${vw}" y2="22" stroke="var(--grid-line)" stroke-width="0.2" stroke-dasharray="1 1" />
         `;
       }
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="${widthPx}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vw} 24" width="${outW}" height="${heightPx}" style="overflow:visible;flex-shrink:0;">
         ${guides}
         ${renderFillsSvg(fills, color)}
         ${d ? `<path d="${shearPath(d)}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />` : ""}
@@ -1672,7 +1674,8 @@ a === b && a !== 0  ~>  <~  ~~>
       const fillLines = (data.fills || []).map(fd => `  <path d="${fd}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const dotLines = (data.dots || []).map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const inner = [fillLines, data.d ? `  <path d="${data.d}" />` : "", dotLines].filter(Boolean).join("\n");
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="120" height="240" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${inner}\n</svg>`;
+      const _vw = (info && info.w) ? info.w : 12;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${_vw} 24" width="${_vw * 10}" height="240" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${inner}\n</svg>`;
     }
 
     function openInspector(ch) {
