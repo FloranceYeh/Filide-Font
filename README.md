@@ -20,7 +20,7 @@
 FilideFont/
 ├── VERSION                          # 统一版本源（2.5.0）
 ├── README.md                        # 说明文档
-├── LICENSE                          # GNU GPL v3 许可证
+├── LICENSE                          # SIL Open Font License 1.1 (OFL-1.1) 许可证
 ├── requirements.txt                 # Python 依赖清单
 ├── .gitignore                       # Git 忽略规则
 ├── filide-font-specimen.html        # 单文件交互式预览页与动态连字引擎
@@ -186,4 +186,4 @@ python3 scripts/render_readme_images.py
 
 ## 许可证
 
-Filide Font 按 GNU General Public License v3.0（GPL-3.0-only）授权。许可证全文见 [LICENSE](LICENSE)。
+Filide Font 按 SIL Open Font License, Version 1.1（OFL-1.1）授权，保留字体名称为 "Filide Font"。许可证全文见 [LICENSE](LICENSE)。
