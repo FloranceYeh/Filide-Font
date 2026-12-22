@@ -31,7 +31,7 @@ FilideFont/
 │   ├── ligatures-showcase.png
 │   └── code-preview.png
 ├── scripts/
-│   ├── sync_overrides.mjs           # 从 HTML 提取动态连字覆盖到 dist/
+│   ├── sync_overrides.mjs           # （可选）仅在修改 HTML 动态引擎后手动回写到 src/
 │   ├── export_showcase_tokens.mjs   # 从 HTML 实时导出展示图 token 数据
 │   ├── build.py                     # 构建 VF、8 个静态字重（TTF/WOFF2）及 JSON 元数据
 │   ├── verify.py                    # 自动化校验（版本、步宽、gvar、WOFF2、字符块与 HTML 同步）
@@ -67,7 +67,8 @@ FilideFont/
         ├── base.py                  # 核心基础连字
         ├── extras.py                # Fira Code v6 补全连字
         ├── extended.py              # 扩展语义 / 冒号 / 井号 / 波浪 / 括号连字
-        └── overrides.py             # 加载动态覆盖保持 TTF 与 HTML 一致
+        ├── dyn_overrides.json       # 内置于 src/ 的 48 组动态连字覆盖数据（构建无需 Node.js）
+        └── overrides.py             # 加载内置 dyn_overrides.json 保持字形一致
 ```
 
 ## 字体度量（Metrics）
@@ -158,10 +159,7 @@ pip install -r requirements.txt
 ### 常用命令
 
 ```bash
-# 1. 从 filide-font-specimen.html 同步动态连字覆盖到 dist/dyn_lig_overrides.json
-node scripts/sync_overrides.mjs
-
-# 2. 构建可变字体、8 个静态字重（TTF + WOFF2）并导出 JSON 元数据到 dist/
+# 1. 直接构建可变字体、8 个静态字重（TTF + WOFF2）并导出 JSON 元数据到 dist/（无需 Node.js）
 python3 scripts/build.py
 
 # 3. 自动化校验（版本元数据、步宽、gvar 覆盖率、WOFF2 文件头、字符块完整性、HTML 同步）

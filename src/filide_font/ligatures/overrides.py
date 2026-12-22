@@ -5,9 +5,12 @@ import re
 from pathlib import Path
 
 
-def apply_dynamic_overrides(ligs, overrides_path):
-    """Apply exported SVG path overrides from the JS dynamic chaining engine."""
-    ov_path = Path(overrides_path)
+DEFAULT_OVERRIDES_PATH = Path(__file__).with_name("dyn_overrides.json")
+
+
+def apply_dynamic_overrides(ligs, overrides_path=None):
+    """Apply exported SVG path overrides bundled under src/ (defaults to dyn_overrides.json)."""
+    ov_path = Path(overrides_path) if overrides_path is not None else DEFAULT_OVERRIDES_PATH
     if not ov_path.exists():
         return 0
     ov_data = json.loads(ov_path.read_text(encoding="utf-8"))

@@ -12,7 +12,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 
 const htmlPath = path.join(ROOT, "filide-font-specimen.html");
-const outPath = path.join(ROOT, "dist", "dyn_lig_overrides.json");
+const outPath = path.join(ROOT, "src", "filide_font", "ligatures", "dyn_overrides.json");
 
 const html = fs.readFileSync(htmlPath, "utf8");
 const lines = html.split("\n");

@@ -83,12 +83,7 @@ def main():
 
     glyphs = build_all_glyphs()
 
-    overrides_path = DIST / "dyn_lig_overrides.json"
-    if not overrides_path.exists():
-        raise FileNotFoundError(
-            f"Missing {overrides_path}; run `node scripts/sync_overrides.mjs` first."
-        )
-    ligs, applied = build_all_ligatures(glyphs, overrides_path=overrides_path)
+    ligs, applied = build_all_ligatures(glyphs)
     tiles = build_connecting_tiles()
     tiles.update(build_alternates())
 

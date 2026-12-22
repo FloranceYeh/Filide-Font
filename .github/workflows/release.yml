@@ -21,17 +21,11 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
       - name: Build font
         run: |
-          node scripts/sync_overrides.mjs
           python scripts/build.py
 
       - name: Verify font version and glyph table
