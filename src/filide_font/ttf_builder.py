@@ -135,8 +135,22 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None):
         for seq in sorted(italic_ligs, key=lambda s: (-len(s), s)):
             src = " ".join(f"uni{ord(c):04X}" for c in seq)
             lines_it.append(f"  sub {src} by liga_it_{seq};")
-        italic_liga_lookup = "lookup italic_cursive_ligs {\n" + "\n".join(lines_it) + "\n} italic_cursive_ligs;\n\n"
-        italic_liga_ref = "\n  lookup italic_cursive_ligs;"
+        l_openers = sorted([s for s in italic_ligs if s.endswith("l")])
+        open_cls = " ".join(f"liga_it_{s}_open" for s in l_openers)
+        open_rules = "\n".join(f"  sub liga_it_{s}' uni006C by liga_it_{s}_open;" for s in l_openers)
+        italic_liga_lookup = (
+            "lookup italic_cursive_ligs {\n" + "\n".join(lines_it) + "\n} italic_cursive_ligs;\n\n"
+            + f"@IT_L_CHAIN_PREV = [{open_cls} liga_it_l_mid];\n\n"
+            + "lookup italic_l_chain_open {\n" + open_rules + "\n} italic_l_chain_open;\n\n"
+            + "lookup italic_l_chain_mid {\n  sub @IT_L_CHAIN_PREV uni006C' uni006C by liga_it_l_mid;\n} italic_l_chain_mid;\n\n"
+            + "lookup italic_l_chain_end {\n  sub @IT_L_CHAIN_PREV uni006C' by liga_it_l_end;\n} italic_l_chain_end;\n\n"
+        )
+        italic_liga_ref = (
+            "\n  lookup italic_cursive_ligs;"
+            "\n  lookup italic_l_chain_open;"
+            "\n  lookup italic_l_chain_mid;"
+            "\n  lookup italic_l_chain_end;"
+        )
     fea_code = f"""
 languagesystem DFLT dflt;
 languagesystem latn dflt;
@@ -405,7 +419,7 @@ def build_font_with_ligatures(
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
 
-    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures
+    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles
     it_lig_map = build_italic_cursive_ligatures()
     it_lig_sorted = sorted(it_lig_map.keys(), key=lambda s: (-len(s), s))
     for seq in it_lig_sorted:
@@ -415,6 +429,15 @@ def build_font_with_ligatures(
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
+
+    it_l_tiles = build_italic_l_chain_tiles()
+    for name in sorted(it_l_tiles.keys()):
+        w_cells, pls = it_l_tiles[name]
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * w_cells, lsb)
 
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(glyph_order)

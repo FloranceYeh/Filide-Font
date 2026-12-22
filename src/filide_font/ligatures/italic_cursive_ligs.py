@@ -255,3 +255,78 @@ def build_italic_cursive_ligatures():
     ]
 
     return ligs
+
+
+def _split_ll_bridge_at_cell(x_low, ox_next=12.0):
+    """Split the EXACT _extend_from_baseline(x_low, ox=12.0) curve at x = 12.0.
+
+    Concatenating left_part (ending at (12.0, y_cut)) with right_part
+    (shifted -12.0, starting at (0.0, y_cut)) reproduces the 100% bit-for-bit
+    identical curve used inside liga_it_ll — zero flat shelf, zero elbow!
+    """
+    bridge = _extend_from_baseline(x_low, ox=ox_next, steps=40)
+    left = []
+    right = []
+    cut_y = BASELINE_Y
+    for i in range(len(bridge) - 1):
+        x0, y0 = bridge[i]
+        x1, y1 = bridge[i + 1]
+        if x1 < ox_next:
+            left.append((x0, y0))
+        elif x0 <= ox_next <= x1:
+            t = (ox_next - x0) / (x1 - x0) if x1 != x0 else 0.0
+            cut_y = y0 + t * (y1 - y0)
+            left.append((x0, y0))
+            left.append((ox_next, cut_y))
+            right.append((0.0, cut_y))
+            if x1 > ox_next:
+                right.append((x1 - ox_next, y1))
+        else:
+            right.append((x1 - ox_next, y1))
+    # Guarantee final point included
+    if bridge[-1][0] > ox_next and (not right or right[-1][0] < bridge[-1][0] - ox_next - 1e-6):
+        right.append((bridge[-1][0] - ox_next, bridge[-1][1]))
+    return left, right
+
+
+def _cut_l_lowest(stroke):
+    """Trim a stroke's closing 'l' loop at its lowest baseline point (y=18.0)."""
+    tail_start = max(0, len(stroke) - 25)
+    idx = max(range(tail_start, len(stroke)), key=lambda i: stroke[i][1])
+    return list(stroke[: idx + 1])
+
+
+def build_italic_l_chain_tiles():
+    """Return infinite-chaining tiles reproducing the EXACT liga_it_ll bridge.
+
+    Each entry maps glyph_name -> (width_cells, polylines).
+    Because every tile splits the exact ll bridge at x = 12.0, any length
+    (ll, lll, llll, alll, Calll, ellll, kllll...) joins with 100% identical
+    smoothness and zero flat shelf or seam.
+    """
+    ligs = build_italic_cursive_ligatures()
+    tiles = {}
+
+    # Derive exact lowest-point x from standalone _l_full(0.0)
+    l_base = _cut_l_lowest(_l_full(0.0))
+    x_low = l_base[-1][0]
+    ll_left, ll_right = _split_ll_bridge_at_cell(x_low, ox_next=12.0)
+
+    # All 14 *l openers: append exact ll_left shifted by +12.0 (ends at x=24.0, y=cut_y)
+    l_openers = [seq for seq in ligs if seq.endswith("l")]
+    for seq in l_openers:
+        strokes = [list(s) for s in ligs[seq]]
+        l_idx = max(range(len(strokes)), key=lambda i: max(x for x, _ in strokes[i]))
+        kept = _cut_l_lowest(strokes[l_idx])
+        strokes[l_idx] = kept + [(x + 12.0, y) for x, y in ll_left[1:]]
+        tiles[f"liga_it_{seq}_open"] = (2, strokes)
+
+    # Mid tile (width 12): ll_right -> 'l' loop -> ll_left
+    mid_core = ll_right + _l_full(0.0)[1:]
+    mid_kept = _cut_l_lowest(mid_core)
+    tiles["liga_it_l_mid"] = (1, [mid_kept + ll_left[1:]])
+
+    # End tile (width 12): ll_right -> full 'l' with exit tail
+    tiles["liga_it_l_end"] = (1, [ll_right + _l_full(0.0)[1:]])
+
+    return tiles

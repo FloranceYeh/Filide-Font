@@ -156,7 +156,7 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         tt_glyphs[name] = g
         metrics[name] = (ADVANCE_UNITS * len(seq), _lsb(g))
 
-    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures
+    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles
     it_lig_map = build_italic_cursive_ligatures()
     for seq in sorted(it_lig_map.keys(), key=lambda s: (-len(s), s)):
         name = f"liga_it_{seq}"
@@ -164,6 +164,14 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         g = polylines_to_vf_glyph(it_lig_map[seq], stroke_grid, slant_deg)
         tt_glyphs[name] = g
         metrics[name] = (ADVANCE_UNITS * len(seq), _lsb(g))
+
+    it_l_tiles = build_italic_l_chain_tiles()
+    for name in sorted(it_l_tiles.keys()):
+        w_cells, pls = it_l_tiles[name]
+        glyph_order.append(name)
+        g = polylines_to_vf_glyph(pls, stroke_grid, slant_deg)
+        tt_glyphs[name] = g
+        metrics[name] = (ADVANCE_UNITS * w_cells, _lsb(g))
 
     ver_parts = VERSION.split(".")
     ver_id = f"{VERSION}.0" if len(ver_parts) == 2 else VERSION
