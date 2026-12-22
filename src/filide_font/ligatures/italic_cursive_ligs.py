@@ -38,8 +38,8 @@ def _f_stem(ox):
     """Cursive descender 'f' stem shifted by ox."""
     return (
         carc(ox + 7.5, 6.2, 2.2, 330, 180, 16)
-        + [(ox + 5.3, 19.6)]
-        + carc(ox + 3.1, 19.6, 2.2, 0, 155, 16)
+        + [(ox + 5.3, 19.8)]
+        + carc(ox + 3.1, 19.8, 2.2, 0, 155, 16)
     )
 
 
@@ -59,7 +59,7 @@ def _l_full(ox):
     """Full single-stroke cursive 'l' with left entry and right baseline exit."""
     return (
         _l_core_loop(ox)
-        + _cubic((ox + 4.3, 15.4), (ox + 4.4, BASELINE_Y + 0.1), (ox + 7.6, BASELINE_Y + 0.2), (ox + 10.0, 15.4), 14)
+        + _cubic((ox + 4.3, 15.4), (ox + 4.4, 18.83), (ox + 7.6, 18.83), (ox + 10.0, 15.4), 14)
     )
 
 
@@ -116,7 +116,7 @@ def _t_stem(ox):
     """Cursive 't' stem with soft baseline exit curve."""
     return (
         [(ox + 5.0, 5.1), (ox + 5.0, 15.6)]
-        + _quad((ox + 5.0, 15.6), (ox + 5.0, BASELINE_Y), (ox + 8.7, 16.9), 12)
+        + _cubic((ox + 5.0, 15.6), (ox + 5.0, 18.45), (ox + 6.9, 18.45), (ox + 8.8, 16.8), 14)
     )
 
 
