@@ -106,9 +106,15 @@ def main():
     out_vf = DIST / "FilideFont-VF.ttf"
     build_variable_font(glyphs, ligs, tiles, str(out_vf))
 
-    # Build static TTF weights into dist/weights/ttf/
+    # Build static TTF weights directly (clean simplified contours, matching Regular/Italic)
     from fontTools.ttLib import TTFont
-    from fontTools.varLib import instancer
+    from filide_font.constants import STROKE_GRID
+
+    def _wght_to_stroke_grid(wght_val: int) -> float:
+        # Linear interpolation matching vf_builder.py: 300->1.0, 400->STROKE_GRID (1.6), 700->2.4
+        if wght_val <= 400:
+            return 1.0 + (STROKE_GRID - 1.0) * (wght_val - 300) / 100.0
+        return STROKE_GRID + (2.4 - STROKE_GRID) * (wght_val - 400) / 300.0
 
     static_ttfs = []
     for file_stem, subfamily, wght, slnt, is_bold in STATIC_INSTANCES:
@@ -118,11 +124,16 @@ def main():
         elif file_stem == "Italic":
             shutil.copy2(out_italic, dest)
         else:
-            ft = instancer.instantiateVariableFont(
-                TTFont(str(out_vf)),
-                {"wght": float(wght), "slnt": float(slnt)},
-                inplace=False,
+            build_font_with_ligatures(
+                glyphs,
+                ligs,
+                tiles,
+                str(dest),
+                style_name=subfamily,
+                slant_deg=-float(slnt),
+                stroke_grid=_wght_to_stroke_grid(wght),
             )
+            ft = TTFont(str(dest))
             _set_instance_names(ft, file_stem, subfamily, wght, slnt, is_bold)
             ft.save(str(dest))
         static_ttfs.append(dest)
