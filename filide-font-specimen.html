@@ -1242,7 +1242,7 @@ a === b && a !== 0  ~>  <~  ~~>
       } else if (ch === "*" && f.cv10 && ALTERNATES["uni002A.cv10"]) {
         return ALTERNATES["uni002A.cv10"];
       }
-      if (state.italic && CURSIVE_ITALIC[ch] && !f.ss03 && !f[ITALIC_CV_MAP[ch]]) return CURSIVE_ITALIC[ch];
+      if (state.italic && CURSIVE_ITALIC[ch] && !f.ss03 && !f[ITALIC_CV_MAP[ch]]) return { d: CURSIVE_ITALIC[ch] };
       return GLYPHS[ch] || GLYPHS[" "];
     }
 
