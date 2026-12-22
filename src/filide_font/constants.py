@@ -4,7 +4,19 @@ from pathlib import Path
 
 _VERSION_FILE = Path(__file__).resolve().parents[2] / "VERSION"
 VERSION = _VERSION_FILE.read_text(encoding="utf-8").strip() if _VERSION_FILE.exists() else "1.0"
-FONT_VERSION_STR = f"Version {float(VERSION):.3f}"
+def _parse_version_float(ver: str) -> float:
+    parts = [p for p in ver.strip().split(".") if p.isdigit()]
+    if len(parts) >= 3:
+        major, minor, patch = int(parts[0]), int(parts[1]), int(parts[2])
+        return round(major + minor / 10.0 + patch / 1000.0, 3)
+    if len(parts) == 2:
+        major, minor = int(parts[0]), int(parts[1])
+        return round(major + minor / 10.0, 3)
+    return float(parts[0]) if parts else 1.0
+
+
+VERSION_FLOAT = _parse_version_float(VERSION)
+FONT_VERSION_STR = f"Version {VERSION_FLOAT:.3f}"
 
 # Grid specification (SVG coords: x right, y down)
 # Cell advance = 12.0 units -> scaled * 50 = 600 font units (em = 1000)
