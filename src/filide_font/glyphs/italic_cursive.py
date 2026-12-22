@@ -108,13 +108,13 @@ def build_italic_cursive():
         + carc(4.4, 19.5, 2.5, 0, 155, 18),
     ]
 
-    # 'k': sweeping ascender + rounded upper loop/bow + kick tail
+    # 'k': sweeping ascender + continuous rounded x-height bow & baseline-grounded kick
     g["k"] = [
         _quad((2.0, 4.9), (3.0, 4.0), (2.8, 6.2), 10) + [(2.8, B)],
-        _cubic((2.8, 13.2), (6.8, 8.0), (9.9, 9.3), (8.0, 12.4), 18)
-        + [(4.2, 13.4)],
-        [(4.8, 13.2), (7.8, 16.2)]
-        + _cubic((7.8, 16.2), (8.7, 18.35), (9.5, 18.35), (10.3, 17.0), 12),
+        _cubic((2.8, 13.0), (5.2, 8.8), (9.1, 8.8), (8.9, 11.4), 18)
+        + _cubic((8.9, 11.4), (8.7, 13.3), (6.3, 13.5), (4.6, 13.3), 14)
+        + _cubic((4.6, 13.3), (6.2, 14.3), (7.4, 15.8), (8.4, 17.2), 14)
+        + _quad((8.4, 17.2), (9.0, B), (10.3, B), 10),
     ]
 
     # 'l': redesigned low-entry continuous stroke matching baseline exit hooks (y~16.9)

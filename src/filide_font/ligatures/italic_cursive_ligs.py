@@ -242,12 +242,10 @@ def build_italic_cursive_ligatures():
         l_kept + _extend_from_baseline(l_kept[-1][0], ox=12.0)[1:] + _l_full(12.0)[1:],
     ]
 
-    # k: keep exact ascender, upper bow, and kick through baseline y=18.0
-    k_kept = _cut_at_lowest(cur["k"][2])
+    # k: keep exact ascender and continuous bow+kick ending flush on baseline y=18.0
     ligs["kl"] = [
         list(cur["k"][0]),
-        list(cur["k"][1]),
-        k_kept + _extend_from_baseline(k_kept[-1][0], ox=12.0)[1:] + _l_full(12.0)[1:],
+        list(cur["k"][1]) + _extend_from_baseline(cur["k"][1][-1][0], ox=12.0)[1:] + _l_full(12.0)[1:],
     ]
 
     # x: keep exact main diagonal through baseline hook (ends exact y=18.0) + exact cross stroke
