@@ -2,7 +2,7 @@
 
 ![Filide Font Hero Banner](images/hero-banner.png)
 
-**Filide Font** 是一款受 Lucide 图标语言启发的圆头等宽编程字体（Rounded-Stroke Monospace），参考 Fira Code 的编程连字与 Console UI 体系设计，提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）**，并内置真实的 OpenType `GSUB`（`liga` / `calt`）连字与无限链式延伸规则。
+**Filide Font** 是一款受 Lucide 图标语言启发的圆头等宽编程字体（Rounded-Stroke Monospace），参考 Fira Code 的编程连字与 Console UI 体系设计，提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）**，并内置真实的 OpenType `GSUB`（15 项特性：`liga` / `calt` / `zero` / `ss01`–`ss02` / `cv01`–`cv10`）连字、无限链式延伸与风格变体规则。
 
 ## 视觉预览
 
@@ -60,7 +60,8 @@ FilideFont/
     │   ├── symbols_ext.py           # 数学符号、箭头、基础制表符、希腊字母
     │   ├── console_ui.py            # Powerline、键盘/技术符号、方块、进度条、八卦符号
     │   ├── programming_ext.py       # Braille (256)、阴影块、单双线制表符、上/下标、Powerline Extra、几何图形与补全希腊字母
-    │   └── v23_ext.py               # UI/圆角四花色、数学逻辑补充、分数标点与剩余 70 个制表符
+    │   ├── v23_ext.py               # UI/圆角四花色、数学逻辑补充、分数标点与剩余 70 个制表符
+    │   └── alternates.py            # 11 个 OpenType 风格变体字形（zero / ss01–ss02 / cv01–cv10）
     └── ligatures/                   # 147 组静态连字
         ├── helpers.py               # 紧凑排列、波浪、井号导轨等公共函数
         ├── base.py                  # 核心基础连字
@@ -72,8 +73,9 @@ FilideFont/
 ## 字体度量（Metrics）
 
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
-- **版本**：`Version 2.301`
-- **字形总数**：`1151`（`894` 个 Unicode 字符、`147` 个静态连字、`109` 个链式切片及 `.notdef`）
+- **版本**：`Version 2.400`（`VERSION`: `2.4.0`）
+- **字形总数**：`1162`（`894` 个 Unicode 字符、`147` 个静态连字、`120` 个链式切片与风格变体［`109` 切片 + `11` 独立变体］及 `.notdef`）
+- **OpenType GSUB 特性**：`15` 项（`calt`、`liga`、`zero`、`ss01`、`ss02`、`cv01`–`cv10`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 8 个命名实例
 - **静态字重（TTF + WOFF2）**：`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`LightItalic`、`Italic`、`BoldItalic`
 - **逻辑网格**：单字符 `12 × 24`（`SCALE = 50.0`）
@@ -104,6 +106,43 @@ FilideFont/
   - **4 字符（6 个）**：`####`、`<!--`、`<<==`、`<|||`、`==>>`、`|||>`
   - **特殊保留**：精确 3 个等号 `===` 保持三条平行横线，4 个及以上 `====` 才会切换为连续双横线长链；`~/` 与 `\~` 保留拆分以避免误连文件路径和转义符。
 - **109 个无限链式切片**（`calt` 上下文替换）：支持任意长度的横线、等号、下划线和波浪链，并支持箭头及与障碍符组合的连续链式效果（如 `----->`、`=====>`、`<-----`）。
+- **斜体下终端全高符号保持直立**：Box Drawing（`128`）、Block Elements（`32`）、Powerline/Extra 分隔符（`10`）与进度条片段（`6`）共 `176` 个全高终端字符在静态 Italic 与可变字体 `slnt=-10` 下均保持 `0°` 直立，确保跨行拼接无缝对齐。
+
+## OpenType 特性（`zero` / `ssXX` / `cvXX`）
+
+所有静态字重（Regular / Italic 等）与可变字体（VF）均内置以下 `15` 项 `GSUB` 特性（含 `calt` 与 `liga`）：
+
+| 特性 | 作用字符 | 效果说明 | 字形名 |
+| :--- | :--- | :--- | :--- |
+| `zero` | `0` | 点状零（Dotted zero） | `uni0030.zero` |
+| `ss01` | `0` | 空心零（无斜杠无圆点） | `uni0030.plain` |
+| `ss02` | `a`、`g` | 双层 `a` 与双层 `g` | `uni0061.ss02`、`uni0067.ss02` |
+| `cv01` | `0` | 空心零（复用 `ss01`） | `uni0030.plain` |
+| `cv02` | `a` | 双层 `a`（复用 `ss02`） | `uni0061.ss02` |
+| `cv03` | `g` | 双层 `g`（复用 `ss02`） | `uni0067.ss02` |
+| `cv04` | `1` | 无底座极简 `1` | `uni0031.cv04` |
+| `cv05` | `i` | 带衬线 `i` | `uni0069.cv05` |
+| `cv06` | `l` | 无底勾直竖 `l` | `uni006C.cv06` |
+| `cv07` | `4` | 开口 `4` | `uni0034.cv07` |
+| `cv08` | `7` | 横杠 `7` | `uni0037.cv08` |
+| `cv09` | `3` | 平顶 `3` | `uni0033.cv09` |
+| `cv10` | `*` | 居中数学星号（`y = 11.0`） | `uni002A.cv10` |
+
+在 VS Code 或 CSS 中启用示例：
+
+```json
+{
+  "editor.fontFamily": "'Filide Font', monospace",
+  "editor.fontLigatures": "'calt', 'liga', 'zero', 'cv05', 'cv06', 'cv08', 'cv10'"
+}
+```
+
+```css
+code {
+  font-family: "Filide Font", monospace;
+  font-feature-settings: "zero" 1, "cv05" 1, "cv06" 1, "cv08" 1, "cv10" 1;
+}
+```
 
 ## 本地构建、校验与打包
 
@@ -142,6 +181,7 @@ python3 scripts/render_readme_images.py
 
 - 在顶部文本框输入任意代码或符号，实时观察连字与无限延伸效果。
 - 通过滑块自由调节 **字号**、**线宽**、**字距**、**颜色**，并支持一键开关 **连字**、**斜体** 与 **网格参考线**。
+- 内置 **OpenType 特性** 交互开关栏（`zero`、`ss01`、`ss02`、`cv01`–`cv10`），实时渲染真实变体字形轮廓，并支持 **重置** 与一键 **复制 CSS**（`font-feature-settings`）。
 - 支持按 **Console UI / 制表符 / 扩展符号 / 希腊 / 上下标 / Braille** 等分类快速筛选；点击任意字符或连字卡片可打开放大检查器（完整支持描边、圆点与 `FILL` 实心多边形），并支持复制或下载单字 SVG。
 
 ## 许可证
