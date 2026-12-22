@@ -57,21 +57,15 @@ def build_italic_cursive():
         carc(5.6, 12.6, 3.2, 180, 360, 20)
         + carc(5.6, 14.8, 3.2, 0, 180, 20)
         + [(2.4, 12.6)],
-        [(8.8, 10.6), (8.8, 15.6)] + _quad((8.8, 15.6), (8.8, B), (10.3, 17.1), 10),
+        [(8.8, 10.6), (8.8, 16.0)] + _quad((8.8, 16.0), (8.8, B), (10.1, B), 10),
     ]
 
-    # 'b': entry-curved ascender sweeping into open rounded bowl
+    # 'b': entry-curved ascender sweeping down into wide rounded bowl
     g["b"] = [
-        _quad((2.3, 4.9), (3.4, 4.0), (3.2, 6.2), 10) + [(3.0, B)],
-        carc(6.0, 12.6, 3.1, 180, 360, 20)
-        + carc(6.0, 14.9, 3.1, 0, 180, 20)
-        + [(2.9, 12.6)],
-    ]
-
-    # 'c': soft swept-in calligraphic curve
-    g["c"] = [
-        carc(6.2, 12.5, 3.3, 330, 180, 20)
-        + carc(6.2, 14.7, 3.3, 180, 35, 20),
+        _quad((1.8, 5.1), (2.7, 3.9), (2.7, 6.2), 10) + [(2.7, B)],
+        carc(5.9, 12.6, 3.2, 180, 360, 20)
+        + carc(5.9, 14.8, 3.2, 0, 180, 20)
+        + [(2.7, 12.6)],
     ]
 
     # 'd': rounded bowl + flowing ascender with baseline exit flick
@@ -79,14 +73,7 @@ def build_italic_cursive():
         carc(5.6, 12.6, 3.2, 180, 360, 20)
         + carc(5.6, 14.8, 3.2, 0, 180, 20)
         + [(2.4, 12.6)],
-        [(8.8, C + 0.3), (8.8, 15.6)] + _quad((8.8, 15.6), (8.8, B), (10.3, 17.1), 10),
-    ]
-
-    # 'e': continuous soft calligraphic loop
-    g["e"] = [
-        [(2.7, 13.1), (9.3, 13.1)]
-        + _cubic((9.3, 13.1), (9.3, 8.8), (2.7, 8.8), (2.7, 13.6), 20)
-        + _cubic((2.7, 13.6), (2.7, 18.2), (7.6, 18.6), (9.7, 16.4), 18),
+        [(8.8, C + 0.3), (8.8, 16.0)] + _quad((8.8, 16.0), (8.8, B), (10.1, B), 10),
     ]
 
     # 'f': classic italic descender 'f' with top & bottom swept hooks + soft crossbar
@@ -97,21 +84,13 @@ def build_italic_cursive():
         [(2.6, 9.2), (8.8, 9.2)],
     ]
 
-    # 'g': rounded upper bowl flowing into graceful curved descender tail
-    g["g"] = [
-        carc(5.8, 12.4, 3.1, 180, 360, 20)
-        + carc(5.8, 13.4, 3.1, 0, 180, 20)
-        + [(2.7, 12.4)],
-        [(8.9, 9.2), (8.9, 18.6)] + _cubic((8.9, 18.6), (8.9, D + 0.1), (4.2, D + 0.1), (2.6, 19.7), 20),
-    ]
-
     # 'h': gentle entry flick + ascender + rounded arch + exit tail
     g["h"] = [
         _quad((2.0, 4.9), (3.1, 4.0), (2.9, 6.2), 10) + [(2.8, B)],
         [(2.8, 13.0)]
         + carc(5.9, 12.4, 3.1, 190, 360, 22)
-        + [(9.0, 15.6)]
-        + _quad((9.0, 15.6), (9.0, B), (10.5, 17.0), 10),
+        + [(9.0, 16.0)]
+        + _quad((9.0, 16.0), (9.0, B), (10.3, B), 10),
     ]
 
     # 'i': centered dot + entry flag + smooth baseline exit flick
@@ -121,11 +100,12 @@ def build_italic_cursive():
         + _quad((5.5, 15.5), (5.5, B), (8.6, 16.9), 14),
     ]
 
-    # 'j': centered dot + graceful swept descender tail
+    # 'j': centered dot + entry flick on stem + smooth descender hook
     g["j"] = [
         [(7.1, 5.1), (7.1, 5.11)],
-        [(4.9, 10.1), (6.9, 9.4), (6.9, 19.0)]
-        + carc(4.4, 19.0, 2.5, 0, 155, 18),
+        _quad((4.8, 10.2), (6.0, 9.1), (6.9, 9.5), 8)
+        + [(6.9, 19.2)]
+        + carc(4.4, 19.2, 2.5, 0, 155, 18),
     ]
 
     # 'k': sweeping ascender + rounded upper loop/bow + kick tail
@@ -160,21 +140,29 @@ def build_italic_cursive():
         + _quad((9.0, 16.0), (9.0, B), (10.3, B), 10),
     ]
 
+    # 'p': left stem with entry flick & bottom hook + rounded bowl
+    g["p"] = [
+        _quad((1.7, 10.2), (2.4, 9.0), (2.7, 9.6), 8)
+        + [(2.7, 20.1)]
+        + _quad((2.7, 20.1), (2.7, D), (1.1, D), 10),
+        carc(5.9, 12.6, 3.2, 180, 360, 20)
+        + carc(5.9, 14.8, 3.2, 0, 180, 20)
+        + [(2.7, 12.6)],
+    ]
+
+    # 'q': right stem with bottom hook + rounded bowl
+    g["q"] = [
+        [(9.1, 9.2), (9.1, 20.1)]
+        + _quad((9.1, 20.1), (9.1, D), (10.6, D), 10),
+        carc(5.9, 12.6, 3.2, 180, 360, 20)
+        + carc(5.9, 14.8, 3.2, 0, 180, 20)
+        + [(2.7, 12.6)],
+    ]
+
     # 'r': classic cursive r (entry flick + sweeping shoulder + slight dip)
     g["r"] = [
         [(2.2, 10.0), (3.1, 9.3), (3.1, B)],
         _cubic((3.1, 12.6), (4.2, 8.7), (8.0, 8.7), (9.3, 10.6), 18),
-    ]
-
-    # 's': flowing rounded cursive s
-    g["s"] = [
-        carc(6.1, 11.2, 2.2, 335, 270, 10)
-        + [(5.4, 9.0)]
-        + carc(5.4, 11.25, 2.25, 270, 90, 18)
-        + [(6.6, 13.5)]
-        + carc(6.6, 15.75, 2.25, 270, 450, 18)
-        + [(5.2, 18.0)]
-        + carc(5.2, 15.8, 2.2, 90, 155, 10),
     ]
 
     # 't': flowing stem with soft baseline exit curve + gentle crossbar
@@ -218,11 +206,12 @@ def build_italic_cursive():
         + _quad((3.6, 17.2), (2.8, B), (1.7, B), 8),
     ]
 
-    # 'y': rounded valley flowing into sweeping cursive descender tail
+    # 'y': entry flick + rounded valley + sweeping descender hook
     g["y"] = [
-        [(1.7, 10.0), (2.7, 9.3), (2.7, 14.3)]
+        _quad((1.5, 10.2), (2.2, 9.0), (2.7, 9.5), 8)
+        + [(2.7, 14.3)]
         + carc(5.8, 14.3, 3.1, 180, 0, 20),
-        [(8.9, 9.3), (8.9, 18.6)]
+        [(8.9, 9.2), (8.9, 18.6)]
         + _cubic((8.9, 18.6), (8.9, D + 0.1), (4.2, D + 0.1), (2.6, 19.7), 20),
     ]
 
