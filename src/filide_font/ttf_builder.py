@@ -38,7 +38,11 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_fea_code(lig_sorted):
+def build_fea_code(lig_sorted, cv11_chars=None):
+    if cv11_chars is None:
+        from .glyphs.italic_cursive import build_italic_cursive
+        cv11_chars = sorted(build_italic_cursive().keys())
+    cv11_rules = "\n".join(f"  sub uni{ord(c):04X} by uni{ord(c):04X}.cv11;" for c in cv11_chars)
     skip_rigid = {"--", "---", "___", "##", "###", "####", "~~", "==", "===", "=>", "<=", ">=", "!=", ":=", "|=", "/=", "#=", "-|", "|-", "->", "<-", "-~", "~-", "~@", "=@", "@=", "-@", "@-", "_@", "@_"}
     exact_rules = []
     for seq in lig_sorted:
@@ -316,6 +320,10 @@ feature cv09 {{
 feature cv10 {{
   sub uni002A by uni002A.cv10;
 }} cv10;
+
+feature cv11 {{
+{cv11_rules}
+}} cv11;
 """
     return fea_code
 

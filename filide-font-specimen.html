@@ -200,6 +200,7 @@ a === b && a !== 0  ~>  <~  ~~>
           <button type="button" data-ot="cv08" title="cv08: Barred 7 (横杠 7)" class="ot-toggle tab-btn px-2 py-1 text-xs rounded-md panel font-mono">cv08<span class="opacity-65 ml-1">7</span></button>
           <button type="button" data-ot="cv09" title="cv09: Flat-top 3 (平顶 3)" class="ot-toggle tab-btn px-2 py-1 text-xs rounded-md panel font-mono">cv09<span class="opacity-65 ml-1">3</span></button>
           <button type="button" data-ot="cv10" title="cv10: Centered math * (居中星号)" class="ot-toggle tab-btn px-2 py-1 text-xs rounded-md panel font-mono">cv10<span class="opacity-65 ml-1">*</span></button>
+          <button type="button" data-ot="cv11" title="cv11: Upright-style Italic (斜体用原样字形)" class="ot-toggle tab-btn px-2 py-1 text-xs rounded-md panel font-mono">cv11<span class="opacity-65 ml-1">原斜</span></button>
           <div class="ml-auto flex items-center gap-1.5">
             <button type="button" id="otCopyCssBtn" class="px-2 py-1 text-xs rounded-md panel hover:opacity-80">复制 CSS</button>
             <button type="button" id="otResetBtn" class="px-2 py-1 text-xs rounded-md panel hover:opacity-80">重置</button>
@@ -1216,7 +1217,7 @@ a === b && a !== 0  ~>  <~  ~~>
       } else if (ch === "*" && f.cv10 && ALTERNATES["uni002A.cv10"]) {
         return ALTERNATES["uni002A.cv10"];
       }
-      if (state.italic && CURSIVE_ITALIC[ch]) return CURSIVE_ITALIC[ch];
+      if (state.italic && !f.cv11 && CURSIVE_ITALIC[ch]) return CURSIVE_ITALIC[ch];
       return GLYPHS[ch] || GLYPHS[" "];
     }
 
