@@ -67,6 +67,24 @@ def main():
         json.dumps(lig_export, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
+    # Export WOFF2 web fonts when brotli is available
+    try:
+        import brotli  # noqa: F401
+        from fontTools.ttLib import TTFont
+
+        for ttf_path in (out_ttf, out_italic, out_vf):
+            woff2_path = ttf_path.with_suffix(".woff2")
+            ft = TTFont(str(ttf_path))
+            ft.flavor = "woff2"
+            ft.save(str(woff2_path))
+            ratio = (1.0 - woff2_path.stat().st_size / ttf_path.stat().st_size) * 100.0
+            print(
+                f"Saved dist/{woff2_path.name} "
+                f"({woff2_path.stat().st_size / 1024:.1f} KB, -{ratio:.1f}% vs TTF)"
+            )
+    except ImportError:
+        print("Skipping WOFF2 export (install brotli to enable).")
+
     print(
         f"Built dist/{out_ttf.name}: {len(glyphs)} ASCII, "
         f"{len(ligs)} ligatures, {len(tiles)} tiles, {applied} dynamic overrides."
