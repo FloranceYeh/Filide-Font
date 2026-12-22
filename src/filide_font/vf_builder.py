@@ -156,7 +156,7 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         tt_glyphs[name] = g
         metrics[name] = (ADVANCE_UNITS * len(seq), _lsb(g))
 
-    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles
+    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles, build_italic_tf_chain_tiles
     it_lig_map = build_italic_cursive_ligatures()
     for seq in sorted(it_lig_map.keys(), key=lambda s: (-len(s), s)):
         name = f"liga_it_{seq}"
@@ -168,6 +168,32 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
     it_l_tiles = build_italic_l_chain_tiles()
     for name in sorted(it_l_tiles.keys()):
         w_cells, pls = it_l_tiles[name]
+        glyph_order.append(name)
+        g = polylines_to_vf_glyph(pls, stroke_grid, slant_deg)
+        tt_glyphs[name] = g
+        metrics[name] = (ADVANCE_UNITS * w_cells, _lsb(g))
+
+    it_tf_tiles = build_italic_tf_chain_tiles()
+    for name in sorted(it_tf_tiles.keys()):
+        w_cells, pls = it_tf_tiles[name]
+        glyph_order.append(name)
+        g = polylines_to_vf_glyph(pls, stroke_grid, slant_deg)
+        tt_glyphs[name] = g
+        metrics[name] = (ADVANCE_UNITS * w_cells, _lsb(g))
+
+    from .ligatures.upright_letter_ligs import build_upright_letter_ligatures, build_upright_tf_chain_tiles
+    up_lig_map = build_upright_letter_ligatures()
+    up_lig_sorted = sorted(up_lig_map.keys(), key=lambda s: (-len(s), s))
+    for seq in up_lig_sorted:
+        name = f"liga_up_{seq}"
+        glyph_order.append(name)
+        g = polylines_to_vf_glyph(up_lig_map[seq], stroke_grid, slant_deg)
+        tt_glyphs[name] = g
+        metrics[name] = (ADVANCE_UNITS * len(seq), _lsb(g))
+
+    up_tf_tiles = build_upright_tf_chain_tiles()
+    for name in sorted(up_tf_tiles.keys()):
+        w_cells, pls = up_tf_tiles[name]
         glyph_order.append(name)
         g = polylines_to_vf_glyph(pls, stroke_grid, slant_deg)
         tt_glyphs[name] = g
@@ -220,7 +246,7 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
     )
 
     if include_features:
-        addOpenTypeFeaturesFromString(fb.font, build_fea_code(lig_sorted))
+        addOpenTypeFeaturesFromString(fb.font, build_fea_code(lig_sorted, upright_ligs=up_lig_sorted))
 
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     fb.font["head"].fontRevision = VERSION_FLOAT

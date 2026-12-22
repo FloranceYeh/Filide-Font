@@ -38,7 +38,7 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None):
+def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None, upright_ligs=None):
     if ss03_chars is None:
         from .glyphs.italic_cursive import build_italic_cursive
         ss03_chars = sorted(build_italic_cursive().keys())
@@ -130,6 +130,8 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None):
 
     italic_liga_lookup = ""
     italic_liga_ref = ""
+    italic_ss04_block = ""
+    ss03_liga_rules = ""
     if italic_ligs:
         lines_it = []
         for seq in sorted(italic_ligs, key=lambda s: (-len(s), s)):
@@ -139,17 +141,129 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None):
         open_cls = " ".join(f"liga_it_{s}_open" for s in l_openers)
         open_rules = "\n".join(f"  sub liga_it_{s}' uni006C by liga_it_{s}_open;" for s in l_openers)
         italic_liga_lookup = (
-            "lookup italic_cursive_ligs {\n" + "\n".join(lines_it) + "\n} italic_cursive_ligs;\n\n"
+            "@IT_TF_RAW = [uni0074 uni0066];\n"
+            + "@IT_TF_PREV = [liga_it_t_tf_start liga_it_f_tf_start liga_it_t_tf_mid liga_it_f_tf_mid];\n\n"
+            + "lookup italic_tf_chain_start {\n"
+            + "  ignore sub @IT_TF_PREV @IT_TF_RAW';\n"
+            + "  ignore sub @IT_TF_RAW @IT_TF_RAW';\n"
+            + "  ignore sub uni0066' uni0066 uni0069;\n"
+            + "  ignore sub uni0066' uni0069;\n"
+            + "  sub uni0074' @IT_TF_RAW by liga_it_t_tf_start;\n"
+            + "  sub uni0066' @IT_TF_RAW by liga_it_f_tf_start;\n"
+            + "} italic_tf_chain_start;\n\n"
+            + "lookup italic_tf_chain_mid {\n"
+            + "  sub @IT_TF_PREV uni0074' @IT_TF_RAW by liga_it_t_tf_mid;\n"
+            + "  sub @IT_TF_PREV uni0066' @IT_TF_RAW by liga_it_f_tf_mid;\n"
+            + "} italic_tf_chain_mid;\n\n"
+            + "lookup italic_tf_chain_end {\n"
+            + "  sub @IT_TF_PREV uni0074' by liga_it_t_tf_end;\n"
+            + "  sub @IT_TF_PREV uni0066' by liga_it_f_tf_end;\n"
+            + "} italic_tf_chain_end;\n\n"
+            + "lookup italic_cursive_ligs {\n" + "\n".join(lines_it) + "\n} italic_cursive_ligs;\n\n"
             + f"@IT_L_CHAIN_PREV = [{open_cls} liga_it_l_mid];\n\n"
             + "lookup italic_l_chain_open {\n" + open_rules + "\n} italic_l_chain_open;\n\n"
             + "lookup italic_l_chain_mid {\n  sub @IT_L_CHAIN_PREV uni006C' uni006C by liga_it_l_mid;\n} italic_l_chain_mid;\n\n"
             + "lookup italic_l_chain_end {\n  sub @IT_L_CHAIN_PREV uni006C' by liga_it_l_end;\n} italic_l_chain_end;\n\n"
         )
         italic_liga_ref = (
+            "\n  lookup italic_tf_chain_start;"
+            "\n  lookup italic_tf_chain_mid;"
+            "\n  lookup italic_tf_chain_end;"
             "\n  lookup italic_cursive_ligs;"
             "\n  lookup italic_l_chain_open;"
             "\n  lookup italic_l_chain_mid;"
             "\n  lookup italic_l_chain_end;"
+        )
+        ss04_single = [
+            "  sub liga_it_t_tf_start by uni0074;",
+            "  sub liga_it_f_tf_start by uni0066;",
+            "  sub liga_it_t_tf_mid by uni0074;",
+            "  sub liga_it_f_tf_mid by uni0066;",
+            "  sub liga_it_t_tf_end by uni0074;",
+            "  sub liga_it_f_tf_end by uni0066;",
+            "  sub liga_it_l_mid by uni006C;",
+            "  sub liga_it_l_end by uni006C;",
+        ]
+        ss04_multi = []
+        for seq in sorted(italic_ligs, key=lambda s: (-len(s), s)):
+            dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+            ss04_multi.append(f"  sub liga_it_{seq} by {dst};")
+        for seq in l_openers:
+            dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+            ss04_multi.append(f"  sub liga_it_{seq}_open by {dst};")
+        italic_ss04_block = (
+            "\nlookup ss04_it_chain_off {\n" + "\n".join(ss04_single) + "\n} ss04_it_chain_off;\n\n"
+            + "lookup ss04_it_liga_off {\n" + "\n".join(ss04_multi) + "\n} ss04_it_liga_off;\n\n"
+            + "feature ss04 {\n"
+            + "  lookup ss04_it_chain_off;\n"
+            + "  lookup ss04_it_liga_off;\n"
+            + "} ss04;\n"
+        )
+        # When ss03 switches cursive Italic back to upright-oblique (and ss04 is off),
+        # keep non-handwritten tf/ft/ff/tt/fi/ffi ligatures & t/f chain active.
+        ss03_swap = [
+            "  sub liga_it_t_tf_start by liga_up_t_tf_start;",
+            "  sub liga_it_f_tf_start by liga_up_f_tf_start;",
+            "  sub liga_it_t_tf_mid by liga_up_t_tf_mid;",
+            "  sub liga_it_f_tf_mid by liga_up_f_tf_mid;",
+            "  sub liga_it_t_tf_end by liga_up_t_tf_end;",
+            "  sub liga_it_f_tf_end by liga_up_f_tf_end;",
+        ]
+        for seq in ("ff", "ft", "tf", "tt", "fi", "ffi"):
+            if seq in italic_ligs:
+                ss03_swap.append(f"  sub liga_it_{seq} by liga_up_{seq};")
+        ss03_liga_rules = "\n" + "\n".join(ss03_swap)
+    elif upright_ligs:
+        lines_up = []
+        for seq in sorted(upright_ligs, key=lambda s: (-len(s), s)):
+            dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+            lines_up.append(f"  sub {dst} by liga_up_{seq};")
+        italic_liga_lookup = (
+            "@UP_TF_RAW = [uni0074 uni0066];\n"
+            + "@UP_TF_PREV = [liga_up_t_tf_start liga_up_f_tf_start liga_up_t_tf_mid liga_up_f_tf_mid];\n\n"
+            + "lookup up_tf_chain_start {\n"
+            + "  ignore sub @UP_TF_PREV @UP_TF_RAW';\n"
+            + "  ignore sub @UP_TF_RAW @UP_TF_RAW';\n"
+            + "  ignore sub uni0066' uni0066 uni0069;\n"
+            + "  ignore sub uni0066' uni0069;\n"
+            + "  sub uni0074' @UP_TF_RAW by liga_up_t_tf_start;\n"
+            + "  sub uni0066' @UP_TF_RAW by liga_up_f_tf_start;\n"
+            + "} up_tf_chain_start;\n\n"
+            + "lookup up_tf_chain_mid {\n"
+            + "  sub @UP_TF_PREV uni0074' @UP_TF_RAW by liga_up_t_tf_mid;\n"
+            + "  sub @UP_TF_PREV uni0066' @UP_TF_RAW by liga_up_f_tf_mid;\n"
+            + "} up_tf_chain_mid;\n\n"
+            + "lookup up_tf_chain_end {\n"
+            + "  sub @UP_TF_PREV uni0074' by liga_up_t_tf_end;\n"
+            + "  sub @UP_TF_PREV uni0066' by liga_up_f_tf_end;\n"
+            + "} up_tf_chain_end;\n\n"
+            + "lookup up_letter_ligs {\n" + "\n".join(lines_up) + "\n} up_letter_ligs;\n\n"
+        )
+        italic_liga_ref = (
+            "\n  lookup up_tf_chain_start;"
+            "\n  lookup up_tf_chain_mid;"
+            "\n  lookup up_tf_chain_end;"
+            "\n  lookup up_letter_ligs;"
+        )
+        ss04_up_single = [
+            "  sub liga_up_t_tf_start by uni0074;",
+            "  sub liga_up_f_tf_start by uni0066;",
+            "  sub liga_up_t_tf_mid by uni0074;",
+            "  sub liga_up_f_tf_mid by uni0066;",
+            "  sub liga_up_t_tf_end by uni0074;",
+            "  sub liga_up_f_tf_end by uni0066;",
+        ]
+        ss04_up_multi = []
+        for seq in sorted(upright_ligs, key=lambda s: (-len(s), s)):
+            dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+            ss04_up_multi.append(f"  sub liga_up_{seq} by {dst};")
+        italic_ss04_block = (
+            "\nlookup ss04_up_chain_off {\n" + "\n".join(ss04_up_single) + "\n} ss04_up_chain_off;\n\n"
+            + "lookup ss04_up_liga_off {\n" + "\n".join(ss04_up_multi) + "\n} ss04_up_liga_off;\n\n"
+            + "feature ss04 {\n"
+            + "  lookup ss04_up_chain_off;\n"
+            + "  lookup ss04_up_liga_off;\n"
+            + "} ss04;\n"
         )
     fea_code = f"""
 languagesystem DFLT dflt;
@@ -348,8 +462,9 @@ feature cv10 {{
   sub uni002A by uni002A.cv10;
 }} cv10;
 
+{italic_ss04_block}
 feature ss03 {{
-{ss03_rules}
+{ss03_rules}{ss03_liga_rules}
 }} ss03;
 
 {italic_cv_blocks}
@@ -419,7 +534,7 @@ def build_font_with_ligatures(
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
 
-    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles
+    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures, build_italic_l_chain_tiles, build_italic_tf_chain_tiles
     it_lig_map = build_italic_cursive_ligatures()
     it_lig_sorted = sorted(it_lig_map.keys(), key=lambda s: (-len(s), s))
     for seq in it_lig_sorted:
@@ -433,6 +548,35 @@ def build_font_with_ligatures(
     it_l_tiles = build_italic_l_chain_tiles()
     for name in sorted(it_l_tiles.keys()):
         w_cells, pls = it_l_tiles[name]
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * w_cells, lsb)
+
+    it_tf_tiles = build_italic_tf_chain_tiles()
+    for name in sorted(it_tf_tiles.keys()):
+        w_cells, pls = it_tf_tiles[name]
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * w_cells, lsb)
+
+    from .ligatures.upright_letter_ligs import build_upright_letter_ligatures, build_upright_tf_chain_tiles
+    up_lig_map = build_upright_letter_ligatures()
+    up_lig_sorted = sorted(up_lig_map.keys(), key=lambda s: (-len(s), s))
+    for seq in up_lig_sorted:
+        name = f"liga_up_{seq}"
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(up_lig_map[seq], slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
+
+    up_tf_tiles = build_upright_tf_chain_tiles()
+    for name in sorted(up_tf_tiles.keys()):
+        w_cells, pls = up_tf_tiles[name]
         glyph_order.append(name)
         geom = polyline_to_font_geom(pls, slant_deg=slant_deg, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
@@ -502,7 +646,7 @@ def build_font_with_ligatures(
     #   Pass 3 (*_mark_start): Mark every *_mid with no left neighbor in (*_start | *_mid) as *_start
     #   Pass 4 (collapse_exact): Restore exact handcrafted ligatures (e.g. === -> 3-bar, <= -> ⩽, >= -> ⩾)
     # This eliminates finite lookahead failures on arbitrary chains (===#, #====, ===##, ==@==, ----->, etc.).
-    fea_code = build_fea_code(lig_sorted, italic_ligs=it_lig_sorted if is_italic else None)
+    fea_code = build_fea_code(lig_sorted, italic_ligs=it_lig_sorted if is_italic else None, upright_ligs=up_lig_sorted)
     addOpenTypeFeaturesFromString(fb.font, fea_code)
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     fb.font["head"].fontRevision = VERSION_FLOAT

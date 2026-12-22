@@ -155,6 +155,12 @@ def build_italic_cursive_ligatures():
         [(2.6, 9.2), (20.8, 9.2)],
     ]
 
+    ligs["tf"] = [
+        _t_stem(0.0),
+        _f_stem(12.0),
+        [(2.7, 9.2), (20.8, 9.2)],
+    ]
+
     ligs["tt"] = [
         _t_stem(0.0),
         _t_stem(12.0),
@@ -330,3 +336,21 @@ def build_italic_l_chain_tiles():
     tiles["liga_it_l_end"] = (1, [ll_right + _l_full(0.0)[1:]])
 
     return tiles
+
+
+def build_italic_tf_chain_tiles():
+    """Return infinite-interleaving cursive 't'/'f' crossbar tiles.
+
+    Every tile is width 1 cell (12 logical units) and shares the exact flat
+    crossbar at y = 9.2 so any sequence of 't' and 'f' (tf, ft, ff, tt, tff,
+    ftf, tft, ttff, ftftft, ...) connects seamlessly with zero gap or elbow.
+    """
+    y = 9.2
+    return {
+        "liga_it_t_tf_start": (1, [_t_stem(0.0), [(2.7, y), (12.0, y)]]),
+        "liga_it_f_tf_start": (1, [_f_stem(0.0), [(2.6, y), (12.0, y)]]),
+        "liga_it_t_tf_mid":   (1, [_t_stem(0.0), [(0.0, y), (12.0, y)]]),
+        "liga_it_f_tf_mid":   (1, [_f_stem(0.0), [(0.0, y), (12.0, y)]]),
+        "liga_it_t_tf_end":   (1, [_t_stem(0.0), [(0.0, y), (8.8, y)]]),
+        "liga_it_f_tf_end":   (1, [_f_stem(0.0), [(0.0, y), (8.8, y)]]),
+    }
