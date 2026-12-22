@@ -36,3 +36,13 @@ YC = 12.2
 STROKE_GRID = 1.6
 STROKE = STROKE_GRID
 STROKE_RADIUS = STROKE_GRID / 2.0
+
+
+def is_upright_in_italic(codepoint: int) -> bool:
+    """Keep full-height terminal/grid glyphs upright in Italic so cell joins stay seamless."""
+    return (
+        0x2500 <= codepoint <= 0x257F      # Box Drawing (128)
+        or 0x2580 <= codepoint <= 0x259F   # Block Elements (32)
+        or 0xE0B0 <= codepoint <= 0xE0BF   # Powerline & Powerline Extra dividers
+        or 0xEE00 <= codepoint <= 0xEE05   # Fira Code progress bar segments
+    )

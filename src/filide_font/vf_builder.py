@@ -11,7 +11,7 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 
-from .constants import ADVANCE_UNITS, BASELINE_Y, FONT_VERSION_STR, SCALE, STROKE_GRID, VERSION, VERSION_FLOAT
+from .constants import ADVANCE_UNITS, BASELINE_Y, FONT_VERSION_STR, SCALE, STROKE_GRID, VERSION, VERSION_FLOAT, is_upright_in_italic
 from .geometry import orient_ring
 from .ttf_builder import build_fea_code, lig_glyph_name
 
@@ -137,7 +137,8 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
         name = f"uni{code:04X}"
         glyph_order.append(name)
         cmap[code] = name
-        g = polylines_to_vf_glyph(glyphs[ch], stroke_grid, slant_deg)
+        eff_slant = 0.0 if is_upright_in_italic(code) else slant_deg
+        g = polylines_to_vf_glyph(glyphs[ch], stroke_grid, eff_slant)
         tt_glyphs[name] = g
         metrics[name] = (ADVANCE_UNITS, _lsb(g))
 

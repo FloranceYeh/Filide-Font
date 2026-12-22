@@ -6,7 +6,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from shapely.geometry import Polygon, MultiPolygon
 
-from .constants import ADVANCE_UNITS, FONT_VERSION_STR, VERSION, VERSION_FLOAT
+from .constants import ADVANCE_UNITS, FONT_VERSION_STR, VERSION, VERSION_FLOAT, is_upright_in_italic
 from .geometry import polyline_to_font_geom, orient_ring
 
 
@@ -299,7 +299,8 @@ def build_font_with_ligatures(
         name = f"uni{code:04X}"
         glyph_order.append(name)
         cmap[code] = name
-        geom = polyline_to_font_geom(glyphs[ch], slant_deg=slant_deg, stroke_grid=stroke_grid)
+        eff_slant = 0.0 if is_upright_in_italic(code) else slant_deg
+        geom = polyline_to_font_geom(glyphs[ch], slant_deg=eff_slant, stroke_grid=stroke_grid)
         tt_glyphs[name] = geom_to_tt_glyph(geom)
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS, lsb)
