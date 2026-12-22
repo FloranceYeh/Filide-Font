@@ -1444,6 +1444,13 @@ a === b && a !== 0  ~>  <~  ~~>
         }
       }
       const dots = data.dots || [];
+      const fills = data.fills || [];
+      if (fills.length) {
+        inner += renderFillsSvg(fills, activeStrokeColor());
+        if (showGuides) {
+          inner += fills.map(fd => `<path d="${shearPath(fd)}" fill="none" stroke="var(--accent)" stroke-width="0.14" opacity="0.7" />`).join("");
+        }
+      }
       if (data.d) {
         inner += `<path d="${shearPath(data.d)}" fill="none" stroke="${activeStrokeColor()}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round" />`;
         if (showGuides) {
@@ -1459,10 +1466,12 @@ a === b && a !== 0  ~>  <~  ~~>
       svgEl.innerHTML = inner;
 
       const strokeColor = state.color === "auto" ? "#0f172a" : state.color;
+      const fillExport = fills.map(fd => `  <path d="${fd}" fill="${strokeColor}" stroke="none" />`);
       const standalone = isLig
-        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 24" width="${w * 8}" height="192" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${[data.d ? `  <path d="${data.d}" />` : "", ...dots.map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`)].filter(Boolean).join("\n")}\n</svg>`
+        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 24" width="${w * 8}" height="192" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${[...fillExport, data.d ? `  <path d="${data.d}" />` : "", ...dots.map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`)].filter(Boolean).join("\n")}\n</svg>`
         : buildSingleGlyphSvg(ch);
       const pathPreview = [
+        ...fills.map(fd => `<path d="${fd}" fill="${activeStrokeColor()}" />`),
         data.d ? `<path d="${data.d}" />` : "",
         ...dots.map(([x, y]) => `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${activeStrokeColor()}" />`)
       ].filter(Boolean).join(" ");
@@ -1473,8 +1482,9 @@ a === b && a !== 0  ~>  <~  ~~>
     function buildSingleGlyphSvg(ch) {
       const data = GLYPHS[ch];
       const strokeColor = state.color === "auto" ? "#0f172a" : state.color;
+      const fillLines = (data.fills || []).map(fd => `  <path d="${fd}" fill="${strokeColor}" stroke="none" />`).join("\n");
       const dotLines = (data.dots || []).map(([x, y]) => `  <circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(state.stroke * 0.68).toFixed(2)}" fill="${strokeColor}" stroke="none" />`).join("\n");
-      const inner = [data.d ? `  <path d="${data.d}" />` : "", dotLines].filter(Boolean).join("\n");
+      const inner = [fillLines, data.d ? `  <path d="${data.d}" />` : "", dotLines].filter(Boolean).join("\n");
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 24" width="120" height="240" fill="none" stroke="${strokeColor}" stroke-width="${state.stroke}" stroke-linecap="round" stroke-linejoin="round">\n${inner}\n</svg>`;
     }
 
