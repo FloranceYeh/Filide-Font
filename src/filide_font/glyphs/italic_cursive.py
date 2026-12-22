@@ -117,11 +117,13 @@ def build_italic_cursive():
         + _quad((8.1, 16.5), (9.0, 17.9), (10.3, 17.0), 10),
     ]
 
-    # 'l': tall graceful flowing stem with subtle entry loop & baseline exit hook
+    # 'l': single continuous stroke entering low from the left, looping over cap, crossing & exiting right
     g["l"] = [
-        _cubic((4.5, 10.0), (8.3, 6.5), (8.2, 3.9), (6.2, 3.9), 16)
-        + _cubic((6.2, 3.9), (4.3, 3.9), (4.2, 8.0), (4.3, 15.2), 16)
-        + _quad((4.5, 15.2), (4.5, B), (8.5, 16.9), 14),
+        [(1.5, 15.2)]
+        + _cubic((1.5, 15.2), (5.5, 12.8), (8.5, 8.2), (8.2, 4.9), 18)
+        + _cubic((8.2, 4.9), (8.0, 3.4), (5.4, 3.4), (4.9, 5.4), 14)
+        + _cubic((4.9, 5.4), (4.3, 8.0), (4.2, 12.2), (4.3, 15.4), 16)
+        + _cubic((4.3, 15.4), (4.4, B + 0.1), (7.6, B + 0.2), (10.0, 15.4), 14),
     ]
 
     # 'm': entry flick + two smooth arches + baseline-aligned exit tail (exact y=B)
@@ -174,8 +176,8 @@ def build_italic_cursive():
 
     # 'u': entry flick + rounded valley + exit tail
     g["u"] = [
-        [(1.7, 10.0), (2.7, 9.3), (2.7, 14.5)]
-        + carc(5.85, 14.5, 3.15, 180, 0, 20)
+        [(1.7, 10.0), (2.7, 9.3), (2.7, 14.85)]
+        + carc(5.85, 14.85, 3.15, 180, 0, 20)
         + [(9.0, 9.3), (9.0, 15.6)]
         + _quad((9.0, 15.6), (9.0, B), (10.5, 17.0), 10),
     ]

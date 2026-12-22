@@ -38,7 +38,7 @@ def lig_glyph_name(seq):
     return f"liga_{codes}"
 
 
-def build_fea_code(lig_sorted, ss03_chars=None):
+def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None):
     if ss03_chars is None:
         from .glyphs.italic_cursive import build_italic_cursive
         ss03_chars = sorted(build_italic_cursive().keys())
@@ -128,6 +128,15 @@ def build_fea_code(lig_sorted, ss03_chars=None):
     hy_fea = make_3step("hy", hy_pairs, "uni002D", extra_start_guards=hy_guards)
     un_fea = make_3step("un", un_pairs, "uni005F")
 
+    italic_liga_lookup = ""
+    italic_liga_ref = ""
+    if italic_ligs:
+        lines_it = []
+        for seq in sorted(italic_ligs, key=lambda s: (-len(s), s)):
+            src = " ".join(f"uni{ord(c):04X}" for c in seq)
+            lines_it.append(f"  sub {src} by liga_it_{seq};")
+        italic_liga_lookup = "lookup italic_cursive_ligs {\n" + "\n".join(lines_it) + "\n} italic_cursive_ligs;\n\n"
+        italic_liga_ref = "\n  lookup italic_cursive_ligs;"
     fea_code = f"""
 languagesystem DFLT dflt;
 languagesystem latn dflt;
@@ -267,9 +276,9 @@ feature calt {{
   lookup exact_ligas;
 }} calt;
 
-feature liga {{
+{italic_liga_lookup}feature liga {{
   lookup exact_pre;
-  lookup exact_ligas;
+  lookup exact_ligas;{italic_liga_ref}
 }} liga;
 
 feature zero {{
@@ -396,6 +405,17 @@ def build_font_with_ligatures(
         lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
         metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
 
+    from .ligatures.italic_cursive_ligs import build_italic_cursive_ligatures
+    it_lig_map = build_italic_cursive_ligatures()
+    it_lig_sorted = sorted(it_lig_map.keys(), key=lambda s: (-len(s), s))
+    for seq in it_lig_sorted:
+        name = f"liga_it_{seq}"
+        glyph_order.append(name)
+        geom = polyline_to_font_geom(it_lig_map[seq], slant_deg=slant_deg, stroke_grid=stroke_grid)
+        tt_glyphs[name] = geom_to_tt_glyph(geom)
+        lsb = int(round(geom.bounds[0])) if (geom is not None and not geom.is_empty) else 0
+        metrics[name] = (ADVANCE_UNITS * len(seq), lsb)
+
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(glyph_order)
     fb.setupCharacterMap(cmap)
@@ -459,7 +479,7 @@ def build_font_with_ligatures(
     #   Pass 3 (*_mark_start): Mark every *_mid with no left neighbor in (*_start | *_mid) as *_start
     #   Pass 4 (collapse_exact): Restore exact handcrafted ligatures (e.g. === -> 3-bar, <= -> ⩽, >= -> ⩾)
     # This eliminates finite lookahead failures on arbitrary chains (===#, #====, ===##, ==@==, ----->, etc.).
-    fea_code = build_fea_code(lig_sorted)
+    fea_code = build_fea_code(lig_sorted, italic_ligs=it_lig_sorted if is_italic else None)
     addOpenTypeFeaturesFromString(fb.font, fea_code)
     fb.font["OS/2"].xAvgCharWidth = ADVANCE_UNITS
     fb.font["head"].fontRevision = VERSION_FLOAT
