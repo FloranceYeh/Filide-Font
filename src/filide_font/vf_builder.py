@@ -296,6 +296,7 @@ def build_variable_font(glyphs, ligs, tiles, out_ttf):
         name_tbl.setName("Filide Font VF", 1, 3, 1, 0x409)
         name_tbl.setName("Regular", 2, 3, 1, 0x409)
         name_tbl.setName(f"FilideFontVF-{ver_id}", 3, 3, 1, 0x409)
+        name_tbl.setName(f"FilideFontVF-{ver_id}", 3, 1, 0, 0x0)
         name_tbl.setName("Filide Font VF", 4, 3, 1, 0x409)
         name_tbl.setName("FilideFontVF-Regular", 6, 3, 1, 0x409)
         name_tbl.setName(FONT_VERSION_STR, 5, 3, 1, 0x409)

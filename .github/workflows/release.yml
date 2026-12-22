@@ -37,10 +37,11 @@ jobs:
       - name: Verify font version and glyph table
         run: |
           python - << 'PY'
-          from pathlib import Path
+          import sys
           from fontTools.ttLib import TTFont
 
-          expected = f"Version {float(Path('VERSION').read_text().strip()):.3f}"
+          sys.path.insert(0, "src")
+          from filide_font.constants import FONT_VERSION_STR as expected
           font = TTFont("dist/FilideFont-Regular.ttf")
           order = font.getGlyphOrder()
           ver = next(r.toUnicode() for r in font["name"].names if r.nameID == 5)

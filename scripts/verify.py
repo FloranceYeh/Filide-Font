@@ -38,7 +38,7 @@ def main():
     ttf_names = [
         ("FilideFont-Regular.ttf", f"FilideFont-Regular-{ver_id}"),
         ("FilideFont-Italic.ttf", f"FilideFont-Italic-{ver_id}"),
-        ("FilideFont-VF.ttf", f"FilideFontVF-w400_s0-{ver_id}"),
+        ("FilideFont-VF.ttf", f"FilideFontVF-{ver_id}"),
     ]
     g_counts, c_counts = set(), set()
     for fname, expected_n3 in ttf_names:
