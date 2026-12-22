@@ -117,10 +117,10 @@ def build_italic_cursive():
         + _cubic((7.8, 16.2), (8.7, 18.35), (9.5, 18.35), (10.3, 17.0), 12),
     ]
 
-    # 'l': single continuous stroke entering low from the left, looping over cap, crossing & exiting right
+    # 'l': redesigned low-entry continuous stroke matching baseline exit hooks (y~16.9)
     g["l"] = [
-        [(1.5, 15.2)]
-        + _cubic((1.5, 15.2), (5.5, 12.8), (8.5, 8.2), (8.2, 4.9), 18)
+        [(1.5, 16.9)]
+        + _cubic((1.5, 16.9), (5.7, 14.7), (8.6, 8.6), (8.2, 4.9), 20)
         + _cubic((8.2, 4.9), (8.0, 3.4), (5.4, 3.4), (4.9, 5.4), 14)
         + _cubic((4.9, 5.4), (4.3, 8.0), (4.2, 12.2), (4.3, 15.4), 16)
         + _cubic((4.3, 15.4), (4.4, 18.83), (7.6, 18.83), (10.0, 15.4), 14),
