@@ -236,6 +236,36 @@ def build(base_glyphs):
     g["▿"] = [_ptr_d + [_ptr_d[0]]]
     g["◂"] = [("FILL", _ptr_l)]
     g["◃"] = [_ptr_l + [_ptr_l[0]]]
+    def _round_poly(pts, r=0.95, steps=6):
+        import math
+        out = []
+        n = len(pts)
+        for i in range(n):
+            p_prev = pts[(i - 1) % n]
+            p_cur = pts[i]
+            p_next = pts[(i + 1) % n]
+            v1 = (p_prev[0] - p_cur[0], p_prev[1] - p_cur[1])
+            v2 = (p_next[0] - p_cur[0], p_next[1] - p_cur[1])
+            l1 = math.hypot(*v1)
+            l2 = math.hypot(*v2)
+            d = min(r, l1 * 0.4, l2 * 0.4)
+            a = (p_cur[0] + v1[0] / l1 * d, p_cur[1] + v1[1] / l1 * d)
+            b = (p_cur[0] + v2[0] / l2 * d, p_cur[1] + v2[1] / l2 * d)
+            for s in range(steps + 1):
+                t = s / float(steps)
+                u = 1.0 - t
+                out.append((
+                    u * u * a[0] + 2 * u * t * p_cur[0] + t * t * b[0],
+                    u * u * a[1] + 2 * u * t * p_cur[1] + t * t * b[1],
+                ))
+        return out
+
+    _tri_r = [(2.2, 7.2), (10.4, ym), (2.2, 17.2)]
+    _tri_l = [(9.8, 7.2), (1.6, ym), (9.8, 17.2)]
+    g["▶"] = [("FILL", _round_poly(_tri_r, r=1.05, steps=7))]
+    g["▷"] = [_tri_r + [_tri_r[0]]]
+    g["◀"] = [("FILL", _round_poly(_tri_l, r=1.05, steps=7))]
+    g["◁"] = [_tri_l + [_tri_l[0]]]
 
     # =========================================================================
     # 7. REMAINING GREEK LETTERS (14 glyphs)

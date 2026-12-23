@@ -77,7 +77,7 @@ FilideFont/
     ├── ttf_builder.py               # TrueType 轮廓转换与 OpenType GSUB 编译
     ├── vf_builder.py                # 可变字体（gvar / fvar / avar / FeatureVariations）构建
     ├── proof.py                     # 可选校对图渲染
-    ├── glyphs/                      # 1010 个 Unicode 字符字形（894 半角 + 116 全角/中文标点）
+    ├── glyphs/                      # 1037 个 Unicode 字符字形（921 半角 + 116 全角/中文标点）
     │   ├── letters_upper.py         # A–Z
     │   ├── letters_lower.py         # a–z
     │   ├── digits.py                # 0–9
@@ -106,7 +106,7 @@ FilideFont/
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
 - **版本**：`Version 3.300`（`VERSION`: `3.3.0`）
 - **字形总数**：
-  - **静态字重（Regular / Italic 等）**：`1352`（`1010` 个 Unicode 字符［`894` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
+  - **静态字重（Regular / Italic 等）**：`1379`（`1037` 个 Unicode 字符［`921` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
   - **可变字体（VF）**：`1372`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1372/1372]**）
 - **OpenType GSUB 特性**：VF `38` 项（含 `rvrn`）/ 静态 `37` 项（`calt`、`liga`、`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 `8` 个命名实例
@@ -118,7 +118,7 @@ FilideFont/
 - **基础线宽**：逻辑网格 `1.6`（对应 `80` 字体单位，端点半径 `0.8`），统一采用圆头端点与圆角连接（`round` cap & join）
 - **孤立圆点**：直径为线宽的 **1.36×**（SVG 预览页中以实心圆渲染，TTF 中同步使用 `r × 1.36` 实心圆轮廓）
 
-## 字符集覆盖（1010 个字符）
+## 字符集覆盖（1037 个字符）
 
 - **完整满格核心终端块**：
   - **Box Drawing（`U+2500`–`U+257F`）**：**128 / 128**（含单线、双线、圆角、粗线、虚线、单双混排与细粗混排）
@@ -206,7 +206,7 @@ em.oblique {
 
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1010` 个字符与 `37` 项 OpenType `GSUB` 特性。
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1037` 个字符与 `37` 项 OpenType `GSUB` 特性。
 
 ### 轻量地区版（`--variant all`）
 
@@ -252,7 +252,7 @@ python3 scripts/build_cjk.py --variant jp --no-trim-stubs
 
 ## Nerd Font 版本（NF / NFM）
 
-基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1010` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
+基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1037` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
 
 | 字体名称 | 步宽 / 图标尺寸 | 适用场景 | 字形总数 | TTF / WOFF2 |
 | :--- | :--- | :--- | ---: | :--- |

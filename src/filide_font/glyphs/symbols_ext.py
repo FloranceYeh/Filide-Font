@@ -369,8 +369,13 @@ def build(base_glyphs=None):
         [(1.6, 5.2), (5.2, 5.2)], [(3.4, 5.2), (3.4, 9.8)],
         [(6.6, 9.8), (6.6, 5.2), (8.5, 7.8), (10.4, 5.2), (10.4, 9.8)],
     ]
+    # Check Mark ✓ (normal) vs Heavy Check Mark ✔ (thick FILLED)
     g["✓"] = [[(2.0, 12.6), (4.8, 16.0), (10.0, 7.6)]]
-    g["✗"] = [[(2.6, 7.8), (9.4, 16.6)], [(9.4, 7.8), (2.6, 16.6)]]
+    # Ballot X ✗ (tall, subtly organic asymmetric strokes)
+    g["✗"] = [
+        [(2.8, 7.2), (6.0, 12.0), (9.3, 17.2)],
+        [(9.2, 7.4), (6.0, 12.0), (2.5, 17.0)],
+    ]
     star = []
     for i in range(11):
         ang = math.radians(-90 + i * 36)
@@ -378,5 +383,55 @@ def build(base_glyphs=None):
         star.append((6.0 + rr * math.cos(ang), ym + rr * math.sin(ang)))
     g["★"] = [star]
     g["☆"] = [star]
+
+    # Micro sign (U+00B5) aliased to Greek lowercase μ
+    g["\u00B5"] = [list(pl) for pl in g["μ"]]
+
+    # Rounded capsule bar helper for heavy check/cross glyphs
+    def _rbar(x0, y0, x1, y1, hw, steps=10):
+        ang = math.atan2(y1 - y0, x1 - x0)
+        pts = []
+        for i in range(steps + 1):
+            a = ang - math.pi / 2 + math.pi * (i / steps)
+            pts.append((x1 + hw * math.cos(a), y1 + hw * math.sin(a)))
+        for i in range(steps + 1):
+            a = ang + math.pi / 2 + math.pi * (i / steps)
+            pts.append((x0 + hw * math.cos(a), y0 + hw * math.sin(a)))
+        return ("FILL", pts)
+    # Heavy Check Mark ✔ (U+2714): bold rounded capsule check clearly heavier than ✓
+    g["✔"] = [_rbar(2.0, 12.6, 4.8, 16.0, 1.05), _rbar(4.8, 16.0, 10.0, 7.6, 1.05)]
+    # Multiplication X ✕ (U+2715): clean symmetric 45° X (normal weight)
+    g["✕"] = [[(2.6, 8.8), (9.4, 15.6)], [(9.4, 8.8), (2.6, 15.6)]]
+    g["✖"] = [_rbar(2.7, 8.9, 9.3, 15.5, 1.05), _rbar(9.3, 8.9, 2.7, 15.5, 1.05)]
+    # Heavy Ballot X ✘ (U+2718): bold tall slightly asymmetric rounded X
+    g["✘"] = [_rbar(2.9, 7.3, 9.2, 17.0, 1.05), _rbar(9.1, 7.5, 2.6, 16.8, 1.05)]
+
+    # High-frequency dashes & single guillemets
+    g["\u2010"] = [[(3.0, 12.2), (9.0, 12.2)]]  # ‐ hyphen
+    g["\u2011"] = [[(3.0, 12.2), (9.0, 12.2)]]  # ‑ non-breaking hyphen
+    g["\u2012"] = [[(2.0, 12.2), (10.0, 12.2)]]  # ‒ figure dash
+    g["\u2015"] = [[(0.4, 12.2), (11.6, 12.2)]]  # ― horizontal bar
+    g["‹"] = [[(8.0, 8.2), (4.0, 12.2), (8.0, 16.2)]]
+    g["›"] = [[(4.0, 8.2), (8.0, 12.2), (4.0, 16.2)]]
+
+    # High-frequency math operators
+    g["−"] = [[(2.2, 12.2), (9.8, 12.2)]]  # U+2212 true minus
+    g["∖"] = [[(2.8, 6.2), (9.2, 18.2)]]  # U+2216 set minus
+    g["∗"] = [  # U+2217 asterisk operator
+        [(6.0, 8.6), (6.0, 15.8)],
+        [(2.9, 10.4), (9.1, 14.0)],
+        [(9.1, 10.4), (2.9, 14.0)],
+    ]
+    g["∘"] = [carc(6.0, 12.2, 2.0, 0, 360, 18)]  # U+2218 ring operator
+    g["∙"] = [[(6.0, 12.2), (6.0, 12.22)]]  # U+2219 bullet operator
+    g["∛"] = [  # U+221B cube root
+        [(1.4, 12.4), (3.0, 12.4), (5.0, 17.8), (8.2, 6.2), (11.0, 6.2)],
+        [(1.6, 6.4), (3.2, 6.4), (2.5, 7.8)] + carc(2.5, 8.8, 1.0, 270, 450, 10) + [(1.5, 9.6)],
+    ]
+    g["∜"] = [  # U+221C fourth root
+        [(1.4, 12.4), (3.0, 12.4), (5.0, 17.8), (8.2, 6.2), (11.0, 6.2)],
+        [(3.2, 6.2), (1.4, 8.6), (3.9, 8.6)],
+        [(3.2, 6.2), (3.2, 9.8)],
+    ]
 
     return g

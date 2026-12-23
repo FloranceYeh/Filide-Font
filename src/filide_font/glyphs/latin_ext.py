@@ -103,9 +103,45 @@ def build(base_glyphs):
         + [(4.4, 18.0)],
     ]
 
-    # Eth / Ð / đ (simple crossed D / d)
+    # Non-breaking space (U+00A0) & Soft hyphen (U+00AD)
+    g["\u00A0"] = []
+    g["\u00AD"] = [[(3.2, 12.2), (8.8, 12.2)]]
+
+    # Eth / Ð / đ / ð (keep Ð unchanged; ð uses one C1-smooth unbroken bowl + arch)
     g["Ð"] = [list(pl) for pl in base_glyphs["D"]] + [[(1.4, 11.0), (5.8, 11.0)]]
     g["đ"] = [list(pl) for pl in base_glyphs["d"]] + [[(6.6, 6.4), (10.8, 6.4)]]
+    def _cbez(p0, p1, p2, p3, steps=18):
+        pts = []
+        for i in range(steps + 1):
+            t = i / float(steps)
+            u = 1.0 - t
+            pts.append((
+                u**3 * p0[0] + 3 * u**2 * t * p1[0] + 3 * u * t**2 * p2[0] + t**3 * p3[0],
+                u**3 * p0[1] + 3 * u**2 * t * p1[1] + 3 * u * t**2 * p2[1] + t**3 * p3[1],
+            ))
+        return pts
+
+    g["ð"] = [
+        # Perfectly smooth closed oval bowl (cardinal Bezier tangents, zero pinch)
+        _cbez((9.50, 13.70), (9.50, 11.33), (7.93, 9.40), (6.00, 9.40), 14)
+        + _cbez((6.00, 9.40), (4.07, 9.40), (2.50, 11.33), (2.50, 13.70), 14)[1:]
+        + _cbez((2.50, 13.70), (2.50, 16.07), (4.07, 18.00), (6.00, 18.00), 14)[1:]
+        + _cbez((6.00, 18.00), (7.93, 18.00), (9.50, 16.07), (9.50, 13.70), 14)[1:]
+        # C1-tangent continuous arch flowing straight up from (9.50, 13.70) to δ cap height
+        + _cbez((9.5, 13.7), (9.5, 7.6), (6.4, 4.1), (3.6, 4.3), 20)[1:],
+        # Raised symmetric crossbar centered on the upper stem
+        [(5.2, 7.19), (10.0, 6.09)],
+    ]
+
+    # Icelandic Thorn / Þ / þ
+    g["Þ"] = [
+        [(3.0, C), (3.0, B)],
+        [(3.0, 7.2), (6.4, 7.2)] + carc(6.4, 10.6, 3.4, 270, 450, 18) + [(3.0, 14.0)],
+    ]
+    g["þ"] = [
+        [(3.0, C), (3.0, 22.0)],
+        [(3.0, 9.6), (6.2, 9.6)] + carc(6.2, 13.6, 4.0, 270, 450, 18) + [(3.0, 17.6)],
+    ]
 
     # Æ / æ & Œ / œ (compact ligature forms fitted into 12-unit cell)
     g["Æ"] = [

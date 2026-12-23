@@ -727,7 +727,7 @@ def make_code():
     draw.rectangle((pad_x + 4, H - pad_y - sb_h, W - pad_x - 4, H - pad_y - 28), fill=hex_rgba("#111827"))
     draw.rounded_rectangle((pad_x + 4, H - pad_y - sb_h, W - pad_x - 4, H - pad_y - 4), radius=36, fill=hex_rgba("#111827"))
     draw.line([(pad_x, H - pad_y - sb_h), (W - pad_x, H - pad_y - sb_h)], fill=hex_rgba("#1e293b"), width=2)
-    left_info = "Charset (1010): ASCII · Latin-1 · Greek · Math · Box 128 · Blocks 32 · Braille 256 · Powerline · Fullwidth 116"
+    left_info = "Charset (1037): ASCII · Latin-1 · Greek · Math · Box 128 · Blocks 32 · Braille 256 · Powerline · Fullwidth 116"
     draw.text((pad_x + 40, H - pad_y - sb_h + 18), left_info, fill=hex_rgba("#94a3b8"), font=f_tb)
     st_r = "VF wght 300..700 / slnt -10..0"
     srw = draw.textlength(st_r, font=f_tb)
@@ -765,7 +765,7 @@ def make_charset():
     pad_x = 80
     draw.text((pad_x, 50), "Character Set & Hand-Tuned Alternates", fill=hex_rgba("#f8fafc"), font=f_title)
     draw.text((pad_x, 108), "Brief overview of terminal/math glyph coverage and OpenType character variants (zero, ss01-ss02, cv04-cv10)", fill=hex_rgba("#94a3b8"), font=f_sub)
-    tag = "1010 Unicode Chars  ·  11 Variants"
+    tag = "1037 Unicode Chars  ·  11 Variants"
     tw = int(draw.textlength(tag, font=f_tag))
     draw.rounded_rectangle((W - pad_x - tw - 52, 62, W - pad_x, 118), radius=28, fill=hex_rgba("#1e1b4b"), outline=hex_rgba("#6366f1", 150), width=2)
     draw.text((W - pad_x - tw - 26, 76), tag, fill=hex_rgba("#c7d2fe"), font=f_tag)
@@ -775,7 +775,7 @@ def make_charset():
     ax1, ay1, ax2, ay2 = pad_x, 182, W - pad_x, 868
     draw.rounded_rectangle((ax1, ay1, ax2, ay2), radius=28, fill=hex_rgba("#111827"), outline=hex_rgba("#334155"), width=2)
     draw.rounded_rectangle((ax1 + 32, ay1 + 28, ax1 + 50, ay1 + 46), radius=4, fill=hex_rgba("#38bdf8"))
-    draw.text((ax1 + 64, ay1 + 22), "CHARACTER SET OVERVIEW (1010 GLYPHS)", fill=hex_rgba("#e2e8f0"), font=f_sec)
+    draw.text((ax1 + 64, ay1 + 22), "CHARACTER SET OVERVIEW (1037 GLYPHS)", fill=hex_rgba("#e2e8f0"), font=f_sec)
 
     rows = [
         ("ASCII & DIGITS", "ABCDEFGHIJKLMN  abcdefghijklmn  0123456789", "#f8fafc", 50),
@@ -974,7 +974,7 @@ def make_nf():
 
     pad_x = 80
     draw.text((pad_x, 50), "Nerd Font Editions (NF / NFM)", fill=hex_rgba("#f8fafc"), font=f_title)
-    draw.text((pad_x, 108), "Nerd Fonts v3.5.1 symbols merged with all 1,010 original Filide glyphs & 37 GSUB features", fill=hex_rgba("#94a3b8"), font=f_sub)
+    draw.text((pad_x, 108), "Nerd Fonts v3.5.1 symbols merged with all 1,037 original Filide glyphs & 37 GSUB features", fill=hex_rgba("#94a3b8"), font=f_sub)
     tag = f"v{VERSION}  ·  NF v3.5.1  ·  +10,594 Icons"
     tw = int(draw.textlength(tag, font=f_tag))
     draw.rounded_rectangle((W - pad_x - tw - 52, 62, W - pad_x, 118), radius=28, fill=hex_rgba("#1e1b4b"), outline=hex_rgba("#6366f1", 150), width=2)
