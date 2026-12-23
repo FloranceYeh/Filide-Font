@@ -53,6 +53,15 @@ jobs:
           python scripts/build_cjk.py --variant all
           python scripts/build_cjk.py --variant all-full
 
+      - name: Download Nerd Fonts v3.5.1 symbols & build NF / NFM editions
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
+            https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
+          mkdir -p /tmp/nf_symbols
+          unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
+          python scripts/build_nf.py --variant all
+
       - name: Generate Release Notes & Download Guide
         env:
           TAG: ${{ github.ref_name }}
@@ -78,6 +87,8 @@ jobs:
           cjk_tc_n = glyph_count("dist/cjk-tc/FilideFontCJKTC-Regular.ttf")
           cjk_jp_n = glyph_count("dist/cjk-jp/FilideFontCJKJP-Regular.ttf")
           cjk_kr_n = glyph_count("dist/cjk-kr/FilideFontCJKKR-Regular.ttf")
+          nf_cmap = len(TTFont("dist/nf/FilideFontNF-Regular.ttf").getBestCmap())
+          nf_added = nf_cmap - base_cmap
 
           body = f"""## 下载导航（Download Guide）
 
@@ -124,6 +135,14 @@ jobs:
           | **Filide Font CJK JP** | {cjk_jp_n} 字形（日文字形标准） | [FilideFontCJKJP-Regular.ttf]({base}/FilideFontCJKJP-Regular.ttf) | [FilideFontCJKJP-Regular.woff2]({base}/FilideFontCJKJP-Regular.woff2) |
           | **Filide Font CJK KR** | {cjk_kr_n} 字形（韩文字形标准） | [FilideFontCJKKR-Regular.ttf]({base}/FilideFontCJKKR-Regular.ttf) | [FilideFontCJKKR-Regular.woff2]({base}/FilideFontCJKKR-Regular.woff2) |
 
+          ### 5. Nerd Font 版（`+{nf_added:,}` 图标）
+          **默认选 `Filide Font NF`**（双格大图标，编辑器与带空格终端通用）；遇到终端图标重叠时换 **`Filide Font NFM`**（严格单格）。
+
+          | 版本 | 步宽 / 图标尺寸 | TTF | WOFF2 |
+          | :--- | :--- | :--- | :--- |
+          | **Filide Font NF** | `1200` / `900`（2:1 双格） | [FilideFontNF-Regular.ttf]({base}/FilideFontNF-Regular.ttf) | [FilideFontNF-Regular.woff2]({base}/FilideFontNF-Regular.woff2) |
+          | **Filide Font NFM** | `600` / `600`（1:1 单格） | [FilideFontNFM-Regular.ttf]({base}/FilideFontNFM-Regular.ttf) | [FilideFontNFM-Regular.woff2]({base}/FilideFontNFM-Regular.woff2) |
+
           ---
 
           ## 许可证
@@ -161,3 +180,7 @@ jobs:
             dist/cjk-jp/FilideFontCJKJP-Regular.woff2
             dist/cjk-kr/FilideFontCJKKR-Regular.ttf
             dist/cjk-kr/FilideFontCJKKR-Regular.woff2
+            dist/nf/FilideFontNF-Regular.ttf
+            dist/nf/FilideFontNF-Regular.woff2
+            dist/nfm/FilideFontNFM-Regular.ttf
+            dist/nfm/FilideFontNFM-Regular.woff2

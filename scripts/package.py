@@ -58,7 +58,16 @@ def main():
                 for p in sorted(vdir.glob(ext)):
                     zf.write(p, f"fonts/cjk-full/{variant}/{p.name}")
 
-        # 5. Source & docs -> source/
+        # 6. Nerd Fonts editions -> fonts/nf/ and fonts/nfm/
+        for variant in ("nf", "nfm"):
+            vdir = DIST / variant
+            if not vdir.exists():
+                continue
+            for ext in ("*.ttf", "*.woff2"):
+                for p in sorted(vdir.glob(ext)):
+                    zf.write(p, f"fonts/{variant}/{p.name}")
+
+        # 7. Source & docs -> source/
         for fname in INCLUDE_FILES:
             fp = ROOT / fname
             if fp.exists():

@@ -26,6 +26,10 @@
 
 ![Filide Font CJK Showcase](images/cjk-showcase.png)
 
+### Nerd Font 图标扩展版本（NF / NFM）
+
+![Filide Font Nerd Font Showcase](images/nf-showcase.png)
+
 ## 项目结构
 
 ```text
@@ -44,13 +48,15 @@ FilideFont/
 │   ├── cursive-showcase.png
 │   ├── code-preview.png
 │   ├── charset-showcase.png
-│   └── cjk-showcase.png
+│   ├── cjk-showcase.png
+│   └── nf-showcase.png
 ├── scripts/
 │   ├── sync_overrides.mjs           # （可选）仅在修改 HTML 动态引擎后手动回写到 src/
 │   ├── export_showcase_tokens.mjs   # （可选）从 HTML 导出 token 数据
 │   ├── build.py                     # 构建 VF、8 个静态字重（TTF/WOFF2）及 JSON 元数据
 │   ├── verify.py                    # 自动化校验（版本、步宽、全角 2×、gvar、WOFF2、字符块与 HTML 同步）
 │   ├── build_cjk.py                 # 构建 SC / TC / JP / KR 轻量版与 CJK 全集版（支持 --variant all / all-full、--no-trim-stubs）
+│   ├── build_nf.py                  # 构建 Nerd Font 扩展版（NF 1200/900 与 NFM 600/600）
 │   ├── rhr_trim.py                  # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
 │   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   └── package.py                   # 分目录打包发布压缩包 FilideFont-package.zip
@@ -62,7 +68,8 @@ FilideFont/
 │   │   ├── ttf/                     # 8 个静态字重 TTF（Light..Bold + Italic）
 │   │   └── woff2/                   # 8 个静态字重 WOFF2（网页字体）
 │   ├── {sc,tc,jp,kr}/               # 轻量地区版（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
-│   └── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
+│   ├── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
+│   └── {nf,nfm}/                    # Nerd Font 版（FilideFont{NF,NFM}-Regular.{ttf,woff2}）
 └── src/filide_font/
     ├── constants.py                 # 网格、线宽、基线、中线 YC、is_fullwidth() 与版本常量
     ├── geometry.py                  # 圆弧、圆角描边布尔合并、FILL 多边形与 SVG 工具
@@ -243,6 +250,22 @@ python3 scripts/build_cjk.py --variant all-full
 python3 scripts/build_cjk.py --variant jp --no-trim-stubs
 ```
 
+## Nerd Font 版本（NF / NFM）
+
+基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1010` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
+
+| 字体名称 | 步宽 / 图标尺寸 | 适用场景 | 字形总数 | TTF / WOFF2 |
+| :--- | :--- | :--- | ---: | :--- |
+| **Filide Font NF** | `1200` / `900`（2:1 双格，左右各留 `150`） | **默认推荐**：IDE / GUI 及图标后带空格的终端（`eza`、`starship`、`nvim` 等） | `11,946` | `2.52 MB` / `1.07 MB` |
+| **Filide Font NFM** | `600` / `600`（1:1 单格，零溢出） | 严格 `wcwidth=1` 终端、无空格紧凑状态栏（`tmux`、`waybar` 等） | `11,946` | `2.48 MB` / `1.00 MB` |
+
+```bash
+# 构建 NF 与 NFM 两版（需预先将 SymbolsNerdFontMono-Regular.ttf 放到 /tmp/nf_symbols/）
+python3 scripts/build_nf.py --variant all
+python3 scripts/build_nf.py --variant nf
+python3 scripts/build_nf.py --variant nfm
+```
+
 ## 本地构建、校验与打包
 
 ### 环境依赖
@@ -264,7 +287,7 @@ python3 scripts/build.py
 python3 scripts/verify.py
 
 # 3. 分目录打包到 dist/FilideFont-package.zip
-#    内部结构: fonts/variable/、fonts/static/{ttf,woff2}/、fonts/cjk/{sc,tc,jp,kr}/、fonts/cjk-full/cjk-{sc,tc,jp,kr}/、source/
+#    内部结构: fonts/variable/、fonts/static/{ttf,woff2}/、fonts/cjk/{sc,tc,jp,kr}/、fonts/cjk-full/cjk-{sc,tc,jp,kr}/、fonts/{nf,nfm}/、source/
 python3 scripts/package.py
 
 # 4. 直接从 dist/ 编译好的 TTF 重新渲染六张 2× Retina 高清展示图
@@ -305,5 +328,9 @@ python3 scripts/render_readme_images.py
 - **Resource Han Rounded JP / KR**（用于 `JP` / `CJK JP` / `KR` / `CJK KR`）  
   Copyright © 2018—2019 Cyano Hao. Portions © 2014, 2015, 2018 Adobe (`http://www.adobe.com/`), with Reserved Font Name `'Source'`.  
   字体软件按 SIL Open Font License, Version 1.1 授权（上游仓库构建脚本按 MIT License 授权）。来源仓库：[CyanoHao/Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded)
+
+- **Nerd Fonts（`SymbolsNerdFontMono-Regular.ttf`，用于 `NF` / `NFM`）**  
+  Copyright (c) 2014 Ryan L McIntyre (`https://github.com/ryanoasis/nerd-fonts`).  
+  Nerd Fonts 聚合脚本及对应图标集遵循 MIT License（各子图标库保留其原许可证）。来源仓库：[ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）
 
 > 根据 SIL OFL-1.1 第 2、3、5 条，上述任何修改/衍生字体不得单独出售，分发时须保留对应版权与许可声明，且不得将上游作者名称用于宣传或背书。
