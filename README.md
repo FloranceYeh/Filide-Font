@@ -272,8 +272,8 @@ GitHub Release 共发布 **17 个 ZIP**（**6 个独立 VF 包 + 11 个静态多
 
 ### 1. 环境依赖
 
-- **Python** 3.10+（推荐 3.11）
-- **`curl` / `unzip` / `7z`**（仅在拉取上游 CJK / Nerd Fonts 源字体时需要；Debian/Ubuntu 可用 `sudo apt-get install -y p7zip-full`）
+- **Python** 3.10+（推荐 3.11；Windows 上使用 `python` 或 `py -3` 替代 `python3`）
+- **`curl` / `unzip` / `7z`**（仅在拉取上游 CJK / Nerd Fonts 源字体时需要；Debian/Ubuntu：`sudo apt-get install -y p7zip-full`；Windows：`winget install 7zip.7zip`）
 - **Node.js** 18+（仅在手动修改 HTML 动态引擎并运行 `sync_overrides.mjs` 时需要）
 
 ```bash
@@ -308,9 +308,40 @@ curl -fsSL -o sources/NerdFontsSymbolsOnly.zip \
 unzip -o -q sources/NerdFontsSymbolsOnly.zip -d sources/nf_symbols
 ```
 
+**Windows (PowerShell)**：
+
+```powershell
+# 创建目录（保存到 sources/，已加入 .gitignore）
+New-Item -ItemType Directory -Force -Path sources/rhr_jp, sources/rhr_kr, sources/nf_symbols | Out-Null
+
+# CJK 上游源字体
+curl.exe -fsSL -o sources/WenYuanRoundedSCVF.ttf `
+  https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
+curl.exe -fsSL -o sources/ChironGoRoundTCVF.ttf `
+  https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/VAR_TTF/ChironGoRoundTCVF.ttf
+
+# RHR JP / KR（需先安装 7-Zip，若不在 PATH 请改为 "& 'C:\Program Files\7-Zip\7z.exe'"）
+curl.exe -fsSL -o sources/RHR-JP-0.990.7z `
+  https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
+7z e -y -osources/rhr_jp sources/RHR-JP-0.990.7z `
+  ResourceHanRoundedJP-Light.ttf ResourceHanRoundedJP-Normal.ttf `
+  ResourceHanRoundedJP-Regular.ttf ResourceHanRoundedJP-Medium.ttf ResourceHanRoundedJP-Bold.ttf
+
+curl.exe -fsSL -o sources/RHR-KR-0.990.7z `
+  https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
+7z e -y -osources/rhr_kr sources/RHR-KR-0.990.7z `
+  ResourceHanRoundedKR-Light.ttf ResourceHanRoundedKR-Normal.ttf `
+  ResourceHanRoundedKR-Regular.ttf ResourceHanRoundedKR-Medium.ttf ResourceHanRoundedKR-Bold.ttf
+
+# Nerd Fonts v3.5.1 符号字体
+curl.exe -fsSL -o sources/NerdFontsSymbolsOnly.zip `
+  https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
+Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/nf_symbols -Force
+```
+
 ### 3. 构建命令
 
-`scripts/build.py` 统一入口参数说明（不传参数时默认仅构建基础版并自动同步预览 HTML）：
+`scripts/build.py` 统一入口参数说明（不传参数时默认仅构建基础版并自动同步预览 HTML；Windows 上将下方命令中的 `python3` 替换为 `python` 或 `py -3` 即可）：
 
 | 参数 | 取值 / 类型 | 说明 |
 | :--- | :--- | :--- |
