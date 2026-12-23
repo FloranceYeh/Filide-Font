@@ -20,6 +20,7 @@ from filide_font import (
     build_font_with_ligatures,
     build_variable_font,
 )
+from filide_font import cli_log
 from filide_font.constants import FONT_VERSION_STR, VERSION
 from filide_font.geometry import split_strokes_and_dots, split_strokes_dots_fills
 from filide_font.glyphs.alternates import build_alternates
@@ -138,7 +139,7 @@ def main():
             _set_instance_names(ft, file_stem, subfamily, wght, slnt, is_bold)
             ft.save(str(dest))
         static_ttfs.append(dest)
-    print(f"Saved {len(static_ttfs)} static TTF weights into dist/weights/ttf/.")
+    print(cli_log.saved("build", "dist/weights/ttf/", f"{len(static_ttfs)} static TTF weights"))
 
     # Export JSON metadata into dist/
     glyph_export = {}
@@ -170,23 +171,17 @@ def main():
             ft.flavor = "woff2"
             ft.save(str(woff2_path))
             ratio = (1.0 - woff2_path.stat().st_size / ttf_path.stat().st_size) * 100.0
-            print(
-                f"Saved dist/{woff2_path.name} "
-                f"({woff2_path.stat().st_size / 1024:.1f} KB, -{ratio:.1f}% vs TTF)"
-            )
+            print(cli_log.saved("build", f"dist/{woff2_path.name}", f"{woff2_path.stat().st_size / 1024:.1f} KB, -{ratio:.1f}% vs TTF"))
         for st_ttf in static_ttfs:
             w2_dest = WEIGHTS_WOFF2 / st_ttf.with_suffix(".woff2").name
             ft = TTFont(str(st_ttf))
             ft.flavor = "woff2"
             ft.save(str(w2_dest))
-        print(f"Saved {len(static_ttfs)} static WOFF2 weights into dist/weights/woff2/.")
+        print(cli_log.saved("build", "dist/weights/woff2/", f"{len(static_ttfs)} static WOFF2 weights"))
     except ImportError:
-        print("Skipping WOFF2 export (install brotli to enable).")
+        print(f"{cli_log.tag('build')} {cli_log.warn('Skipping WOFF2 export (install brotli to enable).')}")
 
-    print(
-        f"Built dist/{out_ttf.name}: {len(glyphs)} ASCII, "
-        f"{len(ligs)} ligatures, {len(tiles)} tiles, {applied} dynamic overrides."
-    )
+    print(cli_log.saved("build", f"dist/{out_ttf.name}", f"{len(glyphs)} glyphs, {len(ligs)} ligatures, {len(tiles)} tiles, {applied} overrides"))
 
     # Auto-sync filide-font-specimen.html (GLYPHS, UI counts, embedded preview WOFF2s)
     try:
@@ -194,7 +189,7 @@ def main():
         from sync_specimen import sync_specimen
         sync_specimen(update_fonts=True)
     except Exception as exc:
-        print(f"Skipping specimen auto-sync: {exc}")
+        print(f"{cli_log.tag('build')} {cli_log.warn(f'Skipping specimen auto-sync: {exc}')}")
 
 
 def _parse_args() -> argparse.Namespace:
@@ -248,7 +243,7 @@ def _run_extended_build(args: argparse.Namespace) -> None:
         if base_needed:
             main()
         else:
-            print("[build] Reusing existing base outputs in dist/ (--skip-base).")
+            print(f"{cli_log.tag('build')} {cli_log.dim('Reusing existing base outputs in dist/ (--skip-base).')}")
 
         five_tier = ["Light", "Regular", "Medium", "SemiBold", "Bold"]
         make_woff2 = not args.no_woff2
@@ -370,7 +365,7 @@ def _run_extended_build(args: argparse.Namespace) -> None:
     if base_needed:
         main()
     else:
-        print("[build] Reusing existing base outputs in dist/ (--skip-base).")
+        print(f"{cli_log.tag('build')} {cli_log.dim('Reusing existing base outputs in dist/ (--skip-base).')}")
 
     if not cjk_variants and nf_kind is None:
         return

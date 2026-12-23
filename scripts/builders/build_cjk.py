@@ -33,6 +33,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rhr_trim import trim_font_hv_stubs
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / 'src'))
+from filide_font import cli_log
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
 DEFAULT_BASE_VF = ROOT / "dist" / "FilideFont-VF.ttf"
 WEIGHTS_DIR = ROOT / "dist" / "weights" / "ttf"
@@ -319,7 +321,7 @@ def get_subsetted_vf_cache(
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = CACHE_DIR / f"{variant}_{charset}_vf.ttf"
     if cache_path.exists():
-        print(f"[build_{variant}] Reusing cached CJK VF base: {cache_path}")
+        print(f"{cli_log.tag(f'build_{variant}')} {cli_log.dim('Reusing cached CJK VF base:')} {cli_log.path(_rel(cache_path))}")
         return cache_path, missing_cps
 
     print(f"[build_{variant}] Subsetting {src_path.name} ({charset}, {len(missing_cps)} glyphs) -> cache...")
@@ -343,8 +345,12 @@ def get_subsetted_vf_cache(
     print(f"[build_{variant}] Partially instancing VF at {inst_loc}...")
     vf_sub = instantiateVariableFont(cjk_probe, inst_loc, inplace=True)
     vf_sub.save(str(cache_path))
-    print(f"[build_{variant}] Cached {cache_path} ({cache_path.stat().st_size / (1024 * 1024):.2f} MB)")
+    print(cli_log.saved(f"build_{variant}", _rel(cache_path), f"cache, {cache_path.stat().st_size / (1024 * 1024):.2f} MB"))
     return cache_path, missing_cps
+
+
+def _rel(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.as_posix()
 
 
 def _write_woff2(ttf_path: Path, label: str) -> None:
@@ -353,7 +359,7 @@ def _write_woff2(ttf_path: Path, label: str) -> None:
     wf.flavor = "woff2"
     wf.save(str(out_woff2))
     wf_mb = out_woff2.stat().st_size / (1024 * 1024)
-    print(f"[{label}] Saved {out_woff2} ({wf_mb:.2f} MB)")
+    print(cli_log.saved(label, _rel(out_woff2), f"{wf_mb:.2f} MB"))
 
 
 def build_variant(
@@ -464,7 +470,7 @@ def build_variant(
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     base.save(str(dst_path))
     ttf_mb = dst_path.stat().st_size / (1024 * 1024)
-    print(f"[build_{variant}:{weight}] Saved {dst_path} ({ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} added)")
+    print(cli_log.saved(f"build_{variant}:{weight}", _rel(dst_path), f"{ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} added"))
 
     if make_woff2:
         _write_woff2(dst_path, f"build_{variant}:{weight}")
@@ -580,10 +586,7 @@ def build_variant_vf(
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     vf_base.save(str(dst_path))
     ttf_mb = dst_path.stat().st_size / (1024 * 1024)
-    print(
-        f"[build_{variant}:VF] Saved {dst_path} ({ttf_mb:.2f} MB, {len(vf_order)} glyphs, "
-        f"{len(added_vf)} added, {comp_skipped} composite skipped)"
-    )
+    print(cli_log.saved(f"build_{variant}:VF", _rel(dst_path), f"{ttf_mb:.2f} MB, {len(vf_order)} glyphs, {len(added_vf)} added, {comp_skipped} composite skipped"))
 
     if make_woff2:
         _write_woff2(dst_path, f"build_{variant}:VF")

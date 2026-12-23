@@ -20,7 +20,10 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
+import sys
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / 'src'))
+from filide_font import cli_log
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
 DEFAULT_SYMBOLS_TTF = ROOT / "sources" / "nf_symbols" / "SymbolsNerdFontMono-Regular.ttf"
 
@@ -163,28 +166,25 @@ def build_variant(
     gsub_feats = sorted(
         {fr.FeatureTag for fr in check["GSUB"].table.FeatureList.FeatureRecord}
     )
-    rel_dst = dst_path.relative_to(ROOT) if dst_path.is_relative_to(ROOT) else dst_path
+    rel_dst = dst_path.relative_to(ROOT).as_posix() if dst_path.is_relative_to(ROOT) else dst_path.as_posix()
     vf_tag = " [VF]" if has_gvar else ""
-    print(
-        f"[{variant}]{vf_tag} Saved {rel_dst} "
-        f"({dst_path.stat().st_size / (1024 * 1024):.2f} MB): "
+    nf_detail = (
+        f"{dst_path.stat().st_size / (1024 * 1024):.2f} MB, "
         f"+{added:,} icons (skipped {skipped} overlaps), "
-        f"total glyphs={len(check.getGlyphOrder()):,}, "
+        f"glyphs={len(check.getGlyphOrder()):,}, "
         f"cmap={len(check.getBestCmap()):,}, "
-        f"GSUB={len(gsub_feats)} features, "
+        f"GSUB={len(gsub_feats)}, "
         f"advance={advance}/icon={int(icon_box)}"
     )
+    print(cli_log.saved(f"{variant}{vf_tag}", rel_dst, nf_detail))
 
     if make_woff2:
         w2_path = dst_path.with_suffix(".woff2")
         w2_font = TTFont(dst_path)
         w2_font.flavor = "woff2"
         w2_font.save(w2_path)
-        rel_w2 = w2_path.relative_to(ROOT) if w2_path.is_relative_to(ROOT) else w2_path
-        print(
-            f"[{variant}] Saved {rel_w2} "
-            f"({w2_path.stat().st_size / (1024 * 1024):.2f} MB)"
-        )
+        rel_w2 = w2_path.relative_to(ROOT).as_posix() if w2_path.is_relative_to(ROOT) else w2_path.as_posix()
+        print(cli_log.saved(variant, rel_w2, f"{w2_path.stat().st_size / (1024 * 1024):.2f} MB"))
 
     return dst_path
 

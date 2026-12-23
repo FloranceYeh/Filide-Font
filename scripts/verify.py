@@ -6,7 +6,10 @@ Usage:
 
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -22,15 +25,16 @@ VERSION_FILE = ROOT / "VERSION"
 
 sys.path.insert(0, str(ROOT / "src"))
 from filide_font.constants import VERSION, VERSION_FLOAT, FONT_VERSION_STR  # noqa: E402
+from filide_font import cli_log  # noqa: E402
 
 
 def fail(errors, msg):
     errors.append(msg)
-    print(f"[FAIL] {msg}")
+    print(f"{cli_log.fail_badge()} {msg}")
 
 
 def ok(msg):
-    print(f"[ OK ] {msg}")
+    print(f"{cli_log.ok_badge()} {msg}")
 
 
 def main():
@@ -199,10 +203,107 @@ def main():
     if w_ok == len(expected_weights):
         ok(f"Static weights complete: {w_ok}/{len(expected_weights)} TTF + WOFF2")
 
+    # 6. Check CJK / NF / NFM builds if present (gracefully skipped in base-only CI)
+    base_ttf = DIST / "FilideFont-Regular.ttf"
+    if base_ttf.exists():
+        bft = TTFont(str(base_ttf))
+        base_upm = bft["head"].unitsPerEm
+        base_os2 = bft["OS/2"]
+        expected_metrics = (
+            base_os2.usWinAscent,
+            base_os2.usWinDescent,
+            base_os2.sTypoAscender,
+            base_os2.sTypoDescender,
+            base_os2.xAvgCharWidth,
+        )
+        cjk_dirs = ["sc", "tc", "jp", "kr", "cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr", "nf", "nfm"]
+        checked_extra = 0
+        for dname in cjk_dirs:
+            dpath = DIST / dname
+            if not dpath.is_dir():
+                continue
+            for tf in sorted(dpath.glob("*.ttf")):
+                ft = TTFont(str(tf))
+                if ft["head"].unitsPerEm != base_upm:
+                    fail(errors, f"{tf.relative_to(ROOT)}: UPM={ft['head'].unitsPerEm} != {base_upm}")
+                    continue
+                os2 = ft["OS/2"]
+                m = (
+                    os2.usWinAscent,
+                    os2.usWinDescent,
+                    os2.sTypoAscender,
+                    os2.sTypoDescender,
+                    os2.xAvgCharWidth,
+                )
+                if m != expected_metrics:
+                    fail(errors, f"{tf.relative_to(ROOT)}: OS/2 metrics {m} != base {expected_metrics}")
+                    continue
+                # Sample 2:1 advance width check (600 halfwidth / 1200 fullwidth)
+                cmap = ft.getBestCmap() or {}
+                bad_sample = []
+                for ch, exp_w in [(" ", 600), ("A", 600), ("0", 600), ("字", 1200), ("中", 1200), ("あ", 1200), ("한", 1200)]:
+                    g = cmap.get(ord(ch))
+                    if g and ft["hmtx"][g][0] != exp_w:
+                        bad_sample.append((ch, ft["hmtx"][g][0], exp_w))
+                if bad_sample:
+                    fail(errors, f"{tf.relative_to(ROOT)}: 2:1 sample width mismatch: {bad_sample}")
+                    continue
+                # Check companion WOFF2 if present
+                w2 = tf.with_suffix(".woff2")
+                if w2.exists() and w2.read_bytes()[:4] != b"wOF2":
+                    fail(errors, f"{w2.relative_to(ROOT)}: invalid wOF2 magic")
+                    continue
+                checked_extra += 1
+        if checked_extra:
+            ok(f"CJK/NF builds verified: {checked_extra} TTF(s) match base UPM/OS2/2:1 widths")
+
+    # 7. Check specimen embedded fonts, CJK_SUBSET_CHARS, and inline JS syntax
+    if SPECIMEN.exists():
+        html = SPECIMEN.read_text(encoding="utf-8")
+        expected_faces = ["Filide Font VF", "Filide Font SC", "Filide Font TC", "Filide Font JP", "Filide Font KR"]
+        missing_faces = [f for f in expected_faces if f"font-family: '{f}'" not in html and f'font-family: "{f}"' not in html]
+        if missing_faces:
+            fail(errors, f"Specimen HTML missing embedded @font-face: {missing_faces}")
+        else:
+            ok(f"Specimen HTML embedded @font-face complete ({len(expected_faces)}/5)")
+
+        m_sub = re.search(r"const CJK_SUBSET_CHARS = (\{.*\});", html)
+        if not m_sub:
+            fail(errors, "Specimen HTML missing `const CJK_SUBSET_CHARS = {...};`")
+        else:
+            try:
+                sub = json.loads(m_sub.group(1))
+                counts = {k: len(sub.get(k, "")) for k in ("sc", "tc", "jp", "kr")}
+                if any(v == 0 for v in counts.values()):
+                    fail(errors, f"Specimen CJK_SUBSET_CHARS has empty subset: {counts}")
+                else:
+                    ok(f"Specimen CJK_SUBSET_CHARS valid ({counts})")
+            except json.JSONDecodeError as e:
+                fail(errors, f"Specimen CJK_SUBSET_CHARS invalid JSON: {e}")
+
+        if shutil.which("node"):
+            scripts = re.findall(r"<script[^>]*>([\s\S]*?)</script>", html)
+            js_ok = True
+            for i, s in enumerate(scripts):
+                with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+                    f.write(s)
+                    tmp = f.name
+                try:
+                    res = subprocess.run(["node", "--check", tmp], capture_output=True, text=True)
+                    if res.returncode != 0:
+                        fail(errors, f"Specimen <script> #{i} syntax error: {res.stderr.strip()}")
+                        js_ok = False
+                finally:
+                    Path(tmp).unlink(missing_ok=True)
+            if js_ok:
+                ok(f"Specimen inline JS syntax valid ({len(scripts)} script block(s))")
+        else:
+            print(f"{cli_log.skip_badge()} node not found; skipping specimen JS syntax check")
+
     if errors:
-        print(f"\nVerification FAILED with {len(errors)} error(s).")
+        print(f"\n{cli_log.err(f'Verification FAILED with {len(errors)} error(s).')}")
         sys.exit(1)
-    print("\nAll checks passed.")
+    print(f"\n{cli_log.ok('All checks passed.')}")
 
 
 if __name__ == "__main__":
