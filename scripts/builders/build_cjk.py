@@ -55,6 +55,23 @@ VF_WGHT_MAP = {
     "SemiBold": 550,
     "Bold": 650,
 }
+BASE_WEIGHT_OF = {
+    "LightItalic": "Light",
+    "Italic": "Regular",
+    "MediumItalic": "Medium",
+    "SemiBoldItalic": "SemiBold",
+    "BoldItalic": "Bold",
+}
+SUBFAMILY_OF = {
+    "LightItalic": "Light Italic",
+    "MediumItalic": "Medium Italic",
+    "SemiBoldItalic": "SemiBold Italic",
+    "BoldItalic": "Bold Italic",
+}
+ALL_10_WEIGHTS = [
+    "Light", "Regular", "Medium", "SemiBold", "Bold",
+    "LightItalic", "Italic", "MediumItalic", "SemiBoldItalic", "BoldItalic",
+]
 VF_WGHT_RANGE = (280, 350, 650)
 
 # Resource Han Rounded v0.990 static weight mapping
@@ -293,7 +310,7 @@ def resolve_cjk_source(cfg: dict, weight: str, explicit_src: Path | None = None)
     if explicit_src is not None:
         return explicit_src
     if "source_dir" in cfg and "source_prefix" in cfg:
-        rhr_name = RHR_WEIGHT_FILES.get(weight, "Normal")
+        rhr_name = RHR_WEIGHT_FILES.get(BASE_WEIGHT_OF.get(weight, weight), "Normal")
         cand = cfg["source_dir"] / f"{cfg['source_prefix']}-{rhr_name}.ttf"
         if cand.exists():
             return cand
@@ -381,7 +398,7 @@ def build_variant(
     src_path = cached_vf_path or resolve_cjk_source(cfg, weight, cjk_font_path)
     dst_path = out_ttf_path or (cfg["out_dir"] / f"{cfg['ps_prefix']}-{weight}.ttf")
     target_charset = charset or cfg["default_charset"]
-    wght = cjk_wght if cjk_wght is not None else VF_WGHT_MAP.get(weight, cfg["wght"])
+    wght = cjk_wght if cjk_wght is not None else VF_WGHT_MAP.get(BASE_WEIGHT_OF.get(weight, weight), cfg["wght"])
 
     if not resolved_base.exists():
         raise FileNotFoundError(f"Base font not found: {resolved_base} (run scripts/build.py first)")
@@ -463,7 +480,7 @@ def build_variant(
                     continue
                 st.cmap[cp] = gname
 
-    rename_font(base, cfg["family"], weight, f"{cfg['ps_prefix']}-{weight}")
+    rename_font(base, cfg["family"], SUBFAMILY_OF.get(weight, weight), f"{cfg['ps_prefix']}-{weight}")
     if "OS/2" in base:
         base["OS/2"].ulCodePageRange1 |= (1 << cfg["codepage_bit"])
 
@@ -600,7 +617,7 @@ def parse_weights(raw: str) -> list[str]:
     if val.lower() == "3tier":
         return ["Light", "Regular", "Bold"]
     if val.lower() == "all":
-        return ["Light", "Regular", "Medium", "SemiBold", "Bold"]
+        return list(ALL_10_WEIGHTS)
     return [w.strip() for w in val.split(",") if w.strip()]
 
 

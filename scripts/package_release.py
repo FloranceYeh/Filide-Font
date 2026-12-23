@@ -6,26 +6,26 @@ multi-weight ZIPs so users only download what they need.
 
   1. base:
      - FilideFont-VF.zip       (FilideFont-VF.ttf + FilideFont-VF.woff2 + LICENSE)
-     - FilideFont.zip          (8 static TTFs + 8 WOFF2s + LICENSE)
+     - FilideFont.zip          (10 static TTFs + 10 WOFF2s + LICENSE)
      - FilideFontNF-VF.zip     (FilideFontNF-VF.ttf + LICENSE)
-     - FilideFont-NF.zip       (Light / Regular / Medium / SemiBold / Bold + LICENSE)
-     - FilideFont-NFM.zip      (Light / Regular / Medium / SemiBold / Bold + LICENSE, 1:1 base-only)
+     - FilideFont-NF.zip       (10 static TTFs (5 upright + 5 italic) + LICENSE)
+     - FilideFont-NFM.zip      (10 static TTFs (5 upright + 5 italic) + LICENSE, 1:1 base-only)
   2. sc:
      - FilideFontSC-VF.zip     (FilideFontSC-VF.ttf + LICENSE)
-     - FilideFont-SC.zip       (5 upright static TTFs + LICENSE)
+     - FilideFont-SC.zip       (10 static TTFs (5 upright + 5 italic) + LICENSE)
      - FilideFontNF-SC-VF.zip  (FilideFontNF-SC-VF.ttf + LICENSE)
-     - FilideFont-NF-SC.zip    (5 upright static TTFs + LICENSE)
+     - FilideFont-NF-SC.zip    (10 static TTFs (5 upright + 5 italic) + LICENSE)
   3. tc:
      - FilideFontTC-VF.zip     (FilideFontTC-VF.ttf + LICENSE)
-     - FilideFont-TC.zip       (5 upright static TTFs + LICENSE)
+     - FilideFont-TC.zip       (10 static TTFs (5 upright + 5 italic) + LICENSE)
      - FilideFontNF-TC-VF.zip  (FilideFontNF-TC-VF.ttf + LICENSE)
-     - FilideFont-NF-TC.zip    (5 upright static TTFs + LICENSE)
+     - FilideFont-NF-TC.zip    (10 static TTFs (5 upright + 5 italic) + LICENSE)
   4. jp (no native VF upstream):
-     - FilideFont-JP.zip       (5 upright static TTFs + LICENSE)
-     - FilideFont-NF-JP.zip    (5 upright static TTFs + LICENSE)
+     - FilideFont-JP.zip       (10 static TTFs (5 upright + 5 italic) + LICENSE)
+     - FilideFont-NF-JP.zip    (10 static TTFs (5 upright + 5 italic) + LICENSE)
   5. kr (no native VF upstream):
-     - FilideFont-KR.zip       (5 upright static TTFs + LICENSE)
-     - FilideFont-NF-KR.zip    (5 upright static TTFs + LICENSE)
+     - FilideFont-KR.zip       (10 static TTFs (5 upright + 5 italic) + LICENSE)
+     - FilideFont-NF-KR.zip    (10 static TTFs (5 upright + 5 italic) + LICENSE)
 """
 import argparse
 import hashlib
@@ -37,7 +37,10 @@ DIST = ROOT / "dist"
 OUT_DIR = DIST / "release"
 LICENSE_FILE = ROOT / "LICENSE"
 
-STATIC_5TIER = ["Light", "Regular", "Medium", "SemiBold", "Bold"]
+STATIC_10TIER = [
+    "Light", "Regular", "Medium", "SemiBold", "Bold",
+    "LightItalic", "Italic", "MediumItalic", "SemiBoldItalic", "BoldItalic",
+]
 
 
 def _write_sha256(path: Path) -> None:
@@ -79,8 +82,8 @@ def _cjk_group_specs(locale: str, prefix: str, has_vf: bool) -> list[tuple[str, 
         zips.append((f"{prefix}-VF.zip", [cjk_dir / f"{prefix}-VF.ttf"]))
         zips.append((f"FilideFontNF-{upper}-VF.zip", [nf_dir / f"FilideFontNF-{upper}-VF.ttf"]))
 
-    zips.append((f"FilideFont-{upper}.zip", [cjk_dir / f"{prefix}-{w}.ttf" for w in STATIC_5TIER]))
-    zips.append((f"FilideFont-NF-{upper}.zip", [nf_dir / f"FilideFontNF-{upper}-{w}.ttf" for w in STATIC_5TIER]))
+    zips.append((f"FilideFont-{upper}.zip", [cjk_dir / f"{prefix}-{w}.ttf" for w in STATIC_10TIER]))
+    zips.append((f"FilideFont-NF-{upper}.zip", [nf_dir / f"FilideFontNF-{upper}-{w}.ttf" for w in STATIC_10TIER]))
     return zips
 
 
@@ -96,8 +99,8 @@ def build_group_specs(group: str) -> list[tuple[str, list[Path]]]:
                 ],
             ),
             ("FilideFontNF-VF.zip", [DIST / "nf" / "FilideFontNF-VF.ttf"]),
-            ("FilideFont-NF.zip", [DIST / "nf" / f"FilideFontNF-{w}.ttf" for w in STATIC_5TIER]),
-            ("FilideFont-NFM.zip", [DIST / "nfm" / f"FilideFontNFM-{w}.ttf" for w in STATIC_5TIER]),
+            ("FilideFont-NF.zip", [DIST / "nf" / f"FilideFontNF-{w}.ttf" for w in STATIC_10TIER]),
+            ("FilideFont-NFM.zip", [DIST / "nfm" / f"FilideFontNFM-{w}.ttf" for w in STATIC_10TIER]),
         ],
         "sc": _cjk_group_specs("sc", "FilideFontSC", has_vf=True),
         "tc": _cjk_group_specs("tc", "FilideFontTC", has_vf=True),

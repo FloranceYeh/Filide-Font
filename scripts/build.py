@@ -26,14 +26,16 @@ from filide_font.geometry import split_strokes_and_dots, split_strokes_dots_fill
 from filide_font.glyphs.alternates import build_alternates
 
 STATIC_INSTANCES = [
-    ("Light",        "Light",        300,   0.0, False),
-    ("Regular",      "Regular",      400,   0.0, False),
-    ("Medium",       "Medium",       500,   0.0, False),
-    ("SemiBold",     "SemiBold",     600,   0.0, False),
-    ("Bold",         "Bold",         700,   0.0, True),
-    ("LightItalic",  "Light Italic", 300, -10.0, False),
-    ("Italic",       "Italic",       400, -10.0, False),
-    ("BoldItalic",   "Bold Italic",  700, -10.0, True),
+    ("Light",          "Light",           300,   0.0, False),
+    ("Regular",        "Regular",         400,   0.0, False),
+    ("Medium",         "Medium",          500,   0.0, False),
+    ("SemiBold",       "SemiBold",        600,   0.0, False),
+    ("Bold",           "Bold",            700,   0.0, True),
+    ("LightItalic",    "Light Italic",    300, -10.0, False),
+    ("Italic",         "Italic",          400, -10.0, False),
+    ("MediumItalic",   "Medium Italic",   500, -10.0, False),
+    ("SemiBoldItalic", "SemiBold Italic", 600, -10.0, False),
+    ("BoldItalic",     "Bold Italic",     700, -10.0, True),
 ]
 
 

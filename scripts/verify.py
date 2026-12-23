@@ -174,19 +174,21 @@ def main():
 
     # 5. Check static weights folders (dist/weights/ttf & dist/weights/woff2)
     expected_weights = [
-        ("Light", 300),
-        ("Regular", 400),
-        ("Medium", 500),
-        ("SemiBold", 600),
-        ("Bold", 700),
-        ("LightItalic", 300),
-        ("Italic", 400),
-        ("BoldItalic", 700),
+        ("Light", 300, False),
+        ("Regular", 400, False),
+        ("Medium", 500, False),
+        ("SemiBold", 600, False),
+        ("Bold", 700, False),
+        ("LightItalic", 300, True),
+        ("Italic", 400, True),
+        ("MediumItalic", 500, True),
+        ("SemiBoldItalic", 600, True),
+        ("BoldItalic", 700, True),
     ]
     w_ttf_dir = DIST / "weights" / "ttf"
     w_w2_dir = DIST / "weights" / "woff2"
     w_ok = 0
-    for stem, expected_cls in expected_weights:
+    for stem, expected_cls, expect_italic in expected_weights:
         tf = w_ttf_dir / f"FilideFont-{stem}.ttf"
         wf = w_w2_dir / f"FilideFont-{stem}.woff2"
         if not tf.exists():
@@ -196,6 +198,12 @@ def main():
         cls_val = ft["OS/2"].usWeightClass if "OS/2" in ft else None
         if cls_val != expected_cls:
             fail(errors, f"{tf.name}: usWeightClass={cls_val} != {expected_cls}")
+        angle = ft["post"].italicAngle if "post" in ft else 0.0
+        is_ital_flag = bool(ft["OS/2"].fsSelection & 0x01) if "OS/2" in ft else False
+        if expect_italic and (angle >= 0 or not is_ital_flag):
+            fail(errors, f"{tf.name}: expected italic metadata (angle={angle}, ITALIC={is_ital_flag})")
+        elif not expect_italic and (angle != 0 or is_ital_flag):
+            fail(errors, f"{tf.name}: unexpected italic metadata on upright (angle={angle}, ITALIC={is_ital_flag})")
         if not wf.exists() or wf.read_bytes()[:4] != b"wOF2":
             fail(errors, f"Missing or invalid static WOFF2: {wf.relative_to(ROOT)}")
             continue

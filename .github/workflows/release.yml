@@ -24,7 +24,7 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      - name: Build base font (VF + 8 static weights)
+      - name: Build base font (VF + 10 static weights)
         run: python scripts/build.py
 
       - name: Verify base font outputs
@@ -48,18 +48,25 @@ jobs:
             --family "Filide Font NF VF" \
             --subfamily Regular \
             --ps-name FilideFontNFVF-Regular
-          for W in Light Regular Medium SemiBold Bold; do
+          for W in Light Regular Medium SemiBold Bold LightItalic Italic MediumItalic SemiBoldItalic BoldItalic; do
+            SUB="$W"
+            case "$W" in
+              LightItalic) SUB="Light Italic" ;;
+              MediumItalic) SUB="Medium Italic" ;;
+              SemiBoldItalic) SUB="SemiBold Italic" ;;
+              BoldItalic) SUB="Bold Italic" ;;
+            esac
             python scripts/builders/build_nf.py --variant nf --no-woff2 \
               --base "dist/weights/ttf/FilideFont-${W}.ttf" \
               --out "dist/nf/FilideFontNF-${W}.ttf" \
               --family "Filide Font NF" \
-              --subfamily "${W}" \
+              --subfamily "${SUB}" \
               --ps-name "FilideFontNF-${W}"
             python scripts/builders/build_nf.py --variant nfm --no-woff2 \
               --base "dist/weights/ttf/FilideFont-${W}.ttf" \
               --out "dist/nfm/FilideFontNFM-${W}.ttf" \
               --family "Filide Font NFM" \
-              --subfamily "${W}" \
+              --subfamily "${SUB}" \
               --ps-name "FilideFontNFM-${W}"
           done
 
@@ -79,6 +86,11 @@ jobs:
             dist/weights/ttf/FilideFont-Medium.ttf
             dist/weights/ttf/FilideFont-SemiBold.ttf
             dist/weights/ttf/FilideFont-Bold.ttf
+            dist/weights/ttf/FilideFont-LightItalic.ttf
+            dist/weights/ttf/FilideFont-Italic.ttf
+            dist/weights/ttf/FilideFont-MediumItalic.ttf
+            dist/weights/ttf/FilideFont-SemiBoldItalic.ttf
+            dist/weights/ttf/FilideFont-BoldItalic.ttf
 
       - name: Upload base release assets
         uses: actions/upload-artifact@v4
@@ -197,12 +209,19 @@ jobs:
               --subfamily Regular \
               --ps-name "FilideFontNF${UPPER}VF-Regular"
           fi
-          for W in Light Regular Medium SemiBold Bold; do
+          for W in Light Regular Medium SemiBold Bold LightItalic Italic MediumItalic SemiBoldItalic BoldItalic; do
+            SUB="$W"
+            case "$W" in
+              LightItalic) SUB="Light Italic" ;;
+              MediumItalic) SUB="Medium Italic" ;;
+              SemiBoldItalic) SUB="SemiBold Italic" ;;
+              BoldItalic) SUB="Bold Italic" ;;
+            esac
             python scripts/builders/build_nf.py --variant nf --no-woff2 \
               --base "dist/${LOC}/${PREFIX}-${W}.ttf" \
               --out "dist/nf-${LOC}/FilideFontNF-${UPPER}-${W}.ttf" \
               --family "Filide Font NF ${UPPER}" \
-              --subfamily "${W}" \
+              --subfamily "${SUB}" \
               --ps-name "FilideFontNF${UPPER}-${W}"
           done
 
@@ -256,7 +275,7 @@ jobs:
           3. **不要 CJK 中日韩字形**：减成 **[FilideFontNF-VF.zip]({base}/FilideFontNF-VF.zip)**。
           4. **既不要 NF 也不要 CJK**：减成纯基础版 **[FilideFont-VF.zip]({base}/FilideFont-VF.zip)**（内含 `FilideFont-VF.ttf` 与网页端 `FilideFont-VF.woff2`）。
           5. **终端图标重叠 / 必须严格单格对齐**：换 **[FilideFont-NFM.zip]({base}/FilideFont-NFM.zip)**（`600/600` 单格图标）。
-          6. **旧软件 / 终端不支持可变字体（VF）**：下下面对应区域的**静态 ZIP**（NF 和 CJK 均为 `Light / Regular / Medium / SemiBold / Bold` 5 档直立字重）。
+          6. **旧软件 / 终端不支持可变字体（VF）**：下下面对应区域的**静态 ZIP**（NF 和 CJK 均为 10 档静态（5 直立 + 5 斜体；斜体为拉丁倾斜、汉字/图标直立））。
 
           ---
 
@@ -264,13 +283,13 @@ jobs:
 
           所有压缩包均内置 **`LICENSE`（SIL OFL 1.1）**，并附带同名 `.sha256` 校验文件；所有版本均保留 Filide 基础版的编程连字（`calt` / `liga`）、`zero`、样式集（`ss01`–`ss04`）与字符变体（`cv01`–`cv10`、`cv30`–`cv49`）。
 
-          - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`。静态包包含 8 档（含 `LightItalic / Italic / BoldItalic`）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
+          - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`。静态包包含 10 档（5 直立 + 5 斜体）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
           - **NF 版（`FilideFont-NF`）**：在基础版上叠加 Nerd Fonts v3.5.1（`+10,594` 图标，跳过与原生符号重合的 30 个码位），采用 `1200/900` 双格大图标，适合编辑器与图标后带空格的终端。
-          - **NFM 版（`FilideFont-NFM`）**：在基础版上叠加 Nerd Fonts v3.5.1，严格 `600/600` 单格无溢出，适合紧凑状态栏与无空格终端（Release 仅提供基础版 5 档静态）。
-          - **SC 版（`FilideFont-SC`）**：覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 5 档直立静态。
-          - **TC 版（`FilideFont-TC`）**：覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 5 档直立静态。
-          - **JP 版（`FilideFont-JP`）**：覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
-          - **KR 版（`FilideFont-KR`）**：覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
+          - **NFM 版（`FilideFont-NFM`）**：在基础版上叠加 Nerd Fonts v3.5.1，严格 `600/600` 单格无溢出，适合紧凑状态栏与无空格终端（Release 提供基础版 10 档静态）。
+          - **SC 版（`FilideFont-SC`）**：覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 10 档静态（5 直立 + 5 斜体）。
+          - **TC 版（`FilideFont-TC`）**：覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 10 档静态（5 直立 + 5 斜体）。
+          - **JP 版（`FilideFont-JP`）**：覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；提供 10 档静态（5 直立 + 5 斜体）（无 VF）。
+          - **KR 版（`FilideFont-KR`）**：覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；提供 10 档静态（5 直立 + 5 斜体）（无 VF）。
           - **NF + CJK 版（`FilideFont-NF-{{SC,TC,JP,KR}}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
 
           ---
