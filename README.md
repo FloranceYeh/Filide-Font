@@ -22,6 +22,10 @@
 
 ![Filide Font Charset and Alternates Showcase](images/charset-showcase.png)
 
+### CJK 2:1 等宽扩展版本（SC / TC / JP / KR）
+
+![Filide Font CJK Showcase](images/cjk-showcase.png)
+
 ## 项目结构
 
 ```text
@@ -39,21 +43,25 @@ FilideFont/
 │   ├── ligatures-showcase.png
 │   ├── cursive-showcase.png
 │   ├── code-preview.png
-│   └── charset-showcase.png
+│   ├── charset-showcase.png
+│   └── cjk-showcase.png
 ├── scripts/
 │   ├── sync_overrides.mjs           # （可选）仅在修改 HTML 动态引擎后手动回写到 src/
 │   ├── export_showcase_tokens.mjs   # （可选）从 HTML 导出 token 数据
 │   ├── build.py                     # 构建 VF、8 个静态字重（TTF/WOFF2）及 JSON 元数据
 │   ├── verify.py                    # 自动化校验（版本、步宽、全角 2×、gvar、WOFF2、字符块与 HTML 同步）
-│   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染五张 2× Retina 展示图
+│   ├── build_cjk.py                 # 构建 SC / TC / JP / KR 独立 2:1 CJK 版本（支持 --no-trim-stubs）
+│   ├── rhr_trim.py                  # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
+│   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   └── package.py                   # 分目录打包发布压缩包 FilideFont-package.zip
 ├── dist/                            # 本地构建输出（由 Git 忽略）
 │   ├── FilideFont-VF.{ttf,woff2}    # 可变字体（wght 300..700, slnt -10..0）
 │   ├── FilideFont-Regular.{ttf,woff2}
 │   ├── FilideFont-Italic.{ttf,woff2}
-│   └── weights/
-│       ├── ttf/                     # 8 个静态字重 TTF（Light..Bold + Italic）
-│       └── woff2/                   # 8 个静态字重 WOFF2（网页字体）
+│   ├── weights/
+│   │   ├── ttf/                 # 8 个静态字重 TTF（Light..Bold + Italic）
+│   │   └── woff2/               # 8 个静态字重 WOFF2（网页字体）
+│   └── {sc,tc,jp,kr}/           # 独立 2:1 CJK 版本（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 └── src/filide_font/
     ├── constants.py                 # 网格、线宽、基线、中线 YC、is_fullwidth() 与版本常量
     ├── geometry.py                  # 圆弧、圆角描边布尔合并、FILL 多边形与 SVG 工具
@@ -179,6 +187,29 @@ code {
 em.oblique {
   font-feature-settings: "ss03" 1;
 }
+```
+
+## CJK 扩展版本（SC / TC / JP / KR）
+
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1010` 个字符与 `37` 项 OpenType `GSUB` 特性：
+
+| 版本 | 上游圆体来源（字重 ~350） | 默认字符集 | 字形总数 | TTF / WOFF2 | 备注 |
+| :--- | :--- | :--- | ---: | :--- | :--- |
+| **SC** | WenYuan Rounded SC（`wght=350`） | GB2312 | `8,115` | `3.53 MB` / `1.32 MB` | 简体中文 |
+| **TC** | Chiron GoRound TC（`350N`） | Big5 | `14,403` | `7.06 MB` / `2.77 MB` | 繁体中文 |
+| **JP** | Resource Han Rounded JP（`Normal`） | 假名 + Shift_JIS | `7,887` | `3.18 MB` / `1.12 MB` | 默认启用横/竖底脚裁剪（修正 `1,943` 字） |
+| **KR** | Resource Han Rounded KR（`Normal`） | 谚文 + Jamo + KS X 1001 | `17,238` | `5.50 MB` / `1.42 MB` | 默认启用横/竖底脚裁剪（修正 `2,880` 字） |
+
+- **横/竖底部出头齐平（`scripts/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`；`門 / 巾 / 内 / 円 / 月 / 冊 / 用` 与 `厶 / 私 / 公 / 去 / 会 / 云` 等斜笔字形保持原样。
+
+```bash
+# 构建指定地区或全部 CJK 版本（需预先准备好对应源字体）
+python3 scripts/build_cjk.py --variant jp
+python3 scripts/build_cjk.py --variant kr
+python3 scripts/build_cjk.py --variant all
+
+# 如需保留 Resource Han Rounded 原始底脚出头
+python3 scripts/build_cjk.py --variant jp --no-trim-stubs
 ```
 
 ## 本地构建、校验与打包
