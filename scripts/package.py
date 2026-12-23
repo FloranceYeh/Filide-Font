@@ -40,7 +40,25 @@ def main():
             for p in sorted(weights_w2.glob("*.woff2")):
                 zf.write(p, f"fonts/static/woff2/{p.name}")
 
-        # 4. Source & docs -> source/
+        # 4. CJK 2:1 editions -> fonts/cjk/{sc,tc,jp,kr}/
+        for variant in ("sc", "tc", "jp", "kr"):
+            vdir = DIST / variant
+            if not vdir.exists():
+                continue
+            for ext in ("*.ttf", "*.woff2"):
+                for p in sorted(vdir.glob(ext)):
+                    zf.write(p, f"fonts/cjk/{variant}/{p.name}")
+
+        # 5. Full CJK 2:1 editions -> fonts/cjk-full/{sc,tc,jp,kr}/
+        for variant in ("cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr"):
+            vdir = DIST / variant
+            if not vdir.exists():
+                continue
+            for ext in ("*.ttf", "*.woff2"):
+                for p in sorted(vdir.glob(ext)):
+                    zf.write(p, f"fonts/cjk-full/{variant}/{p.name}")
+
+        # 5. Source & docs -> source/
         for fname in INCLUDE_FILES:
             fp = ROOT / fname
             if fp.exists():

@@ -75,6 +75,48 @@ VARIANTS = {
         "trim_hv_stubs": True,
         "out": ROOT / "dist" / "kr" / "FilideFontKR-Regular.ttf",
     },
+    "cjk-sc": {
+        "family": "Filide Font CJK SC",
+        "ps_name": "FilideFontCJKSC-Regular",
+        "source": Path("/tmp/WenYuanRoundedSCVF.ttf"),
+        "source_label": "WenYuan Rounded SC",
+        "default_charset": "full",
+        "wght": 350,
+        "codepage_bit": 18,
+        "out": ROOT / "dist" / "cjk-sc" / "FilideFontCJKSC-Regular.ttf",
+    },
+    "cjk-tc": {
+        "family": "Filide Font CJK TC",
+        "ps_name": "FilideFontCJKTC-Regular",
+        "source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
+        "source_label": "Chiron GoRound TC",
+        "default_charset": "full",
+        "wght": 350,
+        "codepage_bit": 20,
+        "out": ROOT / "dist" / "cjk-tc" / "FilideFontCJKTC-Regular.ttf",
+    },
+    "cjk-jp": {
+        "family": "Filide Font CJK JP",
+        "ps_name": "FilideFontCJKJP-Regular",
+        "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
+        "source_label": "Resource Han Rounded JP",
+        "default_charset": "full",
+        "wght": 350,
+        "codepage_bit": 17,
+        "trim_hv_stubs": True,
+        "out": ROOT / "dist" / "cjk-jp" / "FilideFontCJKJP-Regular.ttf",
+    },
+    "cjk-kr": {
+        "family": "Filide Font CJK KR",
+        "ps_name": "FilideFontCJKKR-Regular",
+        "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
+        "source_label": "Resource Han Rounded KR",
+        "default_charset": "full",
+        "wght": 350,
+        "codepage_bit": 19,
+        "trim_hv_stubs": True,
+        "out": ROOT / "dist" / "cjk-kr" / "FilideFontCJKKR-Regular.ttf",
+    },
 }
 
 
@@ -304,7 +346,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="Build Filide Font SC (WenYuan), TC (Chiron), JP/KR (Resource Han Rounded)"
     )
-    ap.add_argument("--variant", choices=["sc", "tc", "jp", "kr", "all"], default="sc")
+    ap.add_argument(
+        "--variant",
+        choices=["sc", "tc", "jp", "kr", "cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr", "all", "all-full"],
+        default="sc",
+    )
     ap.add_argument("--base", type=Path, default=DEFAULT_BASE_TTF)
     ap.add_argument("--cjk-font", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None)
@@ -316,7 +362,12 @@ def main() -> None:
     ap.add_argument("--no-trim-stubs", action="store_true", help="Skip H/V bottom stub trimming for JP/KR")
     args = ap.parse_args()
 
-    targets = ["sc", "tc", "jp", "kr"] if args.variant == "all" else [args.variant]
+    if args.variant == "all":
+        targets = ["sc", "tc", "jp", "kr"]
+    elif args.variant == "all-full":
+        targets = ["cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr"]
+    else:
+        targets = [args.variant]
     for v in targets:
         build_variant(
             variant=v,

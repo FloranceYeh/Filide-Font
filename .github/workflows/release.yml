@@ -21,14 +21,37 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
+      - name: Install system & Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          pip install -r requirements.txt
 
-      - name: Build font
+      - name: Build base font (VF + 8 static weights)
         run: python scripts/build.py
 
-      - name: Verify font outputs
+      - name: Verify base font outputs
         run: python scripts/verify.py
+
+      - name: Download upstream CJK rounded sources
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/WenYuanRoundedSCVF.ttf \
+            https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
+          curl -fsSL -o /tmp/ChironGoRoundTC-350N.ttf \
+            https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/STATIC_TTF/ChironGoRoundTC-350N.ttf
+          mkdir -p /tmp/rhr_jp /tmp/rhr_kr
+          curl -fsSL -o /tmp/RHR-JP-0.990.7z \
+            https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
+          7z e -y -o/tmp/rhr_jp /tmp/RHR-JP-0.990.7z ResourceHanRoundedJP-Normal.ttf
+          curl -fsSL -o /tmp/RHR-KR-0.990.7z \
+            https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
+          7z e -y -o/tmp/rhr_kr /tmp/RHR-KR-0.990.7z ResourceHanRoundedKR-Normal.ttf
+
+      - name: Build CJK 2:1 editions (SC / TC / JP / KR + CJK Full)
+        run: |
+          python scripts/build_cjk.py --variant all
+          python scripts/build_cjk.py --variant all-full
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -40,3 +63,19 @@ jobs:
             dist/FilideFont-VF.woff2
             dist/weights/ttf/*.ttf
             dist/weights/woff2/*.woff2
+            dist/sc/FilideFontSC-Regular.ttf
+            dist/sc/FilideFontSC-Regular.woff2
+            dist/tc/FilideFontTC-Regular.ttf
+            dist/tc/FilideFontTC-Regular.woff2
+            dist/jp/FilideFontJP-Regular.ttf
+            dist/jp/FilideFontJP-Regular.woff2
+            dist/kr/FilideFontKR-Regular.ttf
+            dist/kr/FilideFontKR-Regular.woff2
+            dist/cjk-sc/FilideFontCJKSC-Regular.ttf
+            dist/cjk-sc/FilideFontCJKSC-Regular.woff2
+            dist/cjk-tc/FilideFontCJKTC-Regular.ttf
+            dist/cjk-tc/FilideFontCJKTC-Regular.woff2
+            dist/cjk-jp/FilideFontCJKJP-Regular.ttf
+            dist/cjk-jp/FilideFontCJKJP-Regular.woff2
+            dist/cjk-kr/FilideFontCJKKR-Regular.ttf
+            dist/cjk-kr/FilideFontCJKKR-Regular.woff2
