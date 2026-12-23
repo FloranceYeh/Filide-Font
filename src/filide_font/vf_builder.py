@@ -502,6 +502,14 @@ def build_variable_font(glyphs, ligs, tiles, out_ttf):
         name_tbl.setName(FONT_VERSION_STR, 5, 3, 1, 0x409)
 
         vf["head"].fontRevision = VERSION_FLOAT
+        if "OS/2" in vf:
+            vf["OS/2"].panose.bFamilyType = 2
+            vf["OS/2"].panose.bProportion = 9
+        from fontTools.ttLib import newTable
+        gasp = newTable("gasp")
+        gasp.version = 1
+        gasp.gaspRange = {0xFFFF: 0x000F}
+        vf["gasp"] = gasp
         vf.save(str(out_ttf))
         print(
             f"Saved {out_ttf} (Variable Font: wght 300..700, slnt -10..0, "

@@ -89,6 +89,11 @@ def main():
         if bad_liga:
             fail(errors, f"{fname}: non-multiple-of-600 ligature widths: {bad_liga[:10]}")
 
+        if "gasp" not in ft or ft["gasp"].version != 1 or ft["gasp"].gaspRange != {0xFFFF: 0x000F}:
+            fail(errors, f"{fname}: missing or unexpected gasp table")
+        if "OS/2" in ft and (ft["OS/2"].panose.bFamilyType != 2 or ft["OS/2"].panose.bProportion != 9):
+            fail(errors, f"{fname}: OS/2 PANOSE is not monospace (2, 9)")
+
         if fname.endswith("-VF.ttf"):
             gvar = ft["gvar"]
             missing_gvar = [g for g in gorder if g not in gvar.variations and g not in (".notdef", "space")]

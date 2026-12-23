@@ -652,6 +652,11 @@ def build_font_with_ligatures(
     fb.font["head"].fontRevision = VERSION_FLOAT
     if is_italic:
         fb.font["head"].macStyle |= 0x02
+    from fontTools.ttLib import newTable
+    gasp = newTable("gasp")
+    gasp.version = 1
+    gasp.gaspRange = {0xFFFF: 0x000F}
+    fb.font["gasp"] = gasp
     fb.font.save(out_ttf)
     print(f"Saved {out_ttf} with {len(glyph_order)} glyphs ({len(lig_sorted)} ligatures + {len(tiles)} infinite-chaining tiles).")
 
