@@ -292,6 +292,8 @@ jobs:
           - **KR 版（`FilideFont-KR`）**：覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；提供 10 档静态（5 直立 + 5 斜体）（无 VF）。
           - **NF + CJK 版（`FilideFont-NF-{{SC,TC,JP,KR}}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
 
+          > **比例宽度实验版（不随 Release 发布）**：如需无编程连体、按真实字形宽度排列的 `Filide Font Text`，可在本地运行 `python3 scripts/builders/build_text.py --weights Regular --woff2` 自行构建（详见仓库 README）。
+
           ---
 
           ## 全部发布包（17 个 ZIP）

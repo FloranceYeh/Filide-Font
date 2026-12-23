@@ -58,6 +58,7 @@ FilideFont/
 │   ├── builders/                    # 扩展字体子构建器
 │   │   ├── build_cjk.py             # 构建 SC / TC / JP / KR 轻量版与全集版（支持 10 档静态字重［5 直立 + 5 斜体］、SC/TC VF 合并与底包缓存）
 │   │   ├── build_nf.py              # 构建 Nerd Font 扩展版（NF 1200/900 与 NFM 600/600，支持静/动态 VF 基础字体）
+│   │   ├── build_text.py            # （可选 / 不进 Release）构建比例宽度实验版 Filide Font Text（剔除连体并重算字宽）
 │   │   └── rhr_trim.py              # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
 │   └── tools/                       # 预览页与开发辅助工具
 │       ├── sync_specimen.py         # 自动同步 filide-font-specimen.html（build.py 结尾自动调用）
@@ -75,6 +76,7 @@ FilideFont/
 │   ├── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 │   ├── {nf,nfm}/                    # Nerd Font 版（FilideFont{NF,NFM}-*.{ttf,woff2}）
 │   ├── nf-{sc,tc,jp,kr}/            # Nerd Font + 地区 CJK 组合版
+│   ├── text/                        # （可选）比例宽度实验版 FilideFontText-*.{ttf,woff2}
 │   └── release/                     # Release 打包输出（17 个 ZIP + .sha256）
 └── src/filide_font/
     ├── constants.py                 # 网格、线宽、基线、中线 YC、is_fullwidth() 与版本常量
@@ -255,6 +257,32 @@ em.oblique {
 
 > 符号包拉取与构建命令统一整理在下方 [本地构建、校验与打包](#本地构建校验与打包)。
 
+## 比例宽度实验版（Filide Font Text，仅本地自建）
+
+`Filide Font Text` 是与正式等宽主线**完全隔离**的比例宽度（Proportional Sans）实验脚本，**不会**进入 `.github/workflows/release.yml` 或 GitHub Release 发布包。若你想在笔记、文档或界面场景下使用同一套圆头风格，可以主动在本地运行 `scripts/builders/build_text.py` 构建：
+
+- **剔除全部编程连体**：移除 `GSUB`、`GPOS`、`GDEF` 表，所有符号与字母按原字符独立渲染。
+- **按真实墨水边界重算字宽**：根据每个字形的 `[xMin, xMax]` 与光学留白动态计算 `advanceWidth`（`Regular` 实测 `644` 个比例字形，平均步宽 `526` vs Mono `600`）。
+- **保留必须对齐的区块**：全角 CJK、制表符（`U+2500–U+257F`）、块元素（`U+2580–U+259F`）与盲文（`U+2800–U+28FF`）保持原有固定宽度。
+- **独立元信息**：家族名改为 **`Filide Font Text`**（PS 名 `FilideFontText-<weight>`），可与正式等宽 `Filide Font` 并存安装；设置 `OS/2.panose = (2, 3)`、`post.isFixedPitch = 0`，并保留 `gasp` v1 `{0xFFFF: 0x000F}`。
+
+```bash
+# 先构建基础版，再生成比例宽度 Regular + WOFF2（输出到 dist/text/）
+python3 scripts/build.py
+python3 scripts/builders/build_text.py --weights Regular --woff2
+
+# 构建全部 10 档静态字重（5 直立 + 5 斜体）
+python3 scripts/builders/build_text.py --weights all --woff2
+```
+
+| 参数 | 默认值 | 说明 |
+| :--- | :--- | :--- |
+| `--weights` | `Regular` | 逗号分隔字重名，或 `all`（全部 10 档） |
+| `--padding` | `52` | 常规字符左右光学留白（字体单位） |
+| `--punct-padding` | `44` | 窄标点 `.,:;!'\|` 左右留白（字体单位） |
+| `--space-width` | `280` | 空格步宽（字体单位） |
+| `--woff2` | 关闭 | 同步导出网页端 `.woff2` 文件 |
+
 ## Release 下载指南（按「做减法」选）
 
 GitHub Release 共发布 **17 个 ZIP**（**6 个独立 VF 包 + 11 个静态多字重包**，每个压缩包均内置 `LICENSE` 并附带 `.sha256` 校验文件）：
@@ -266,7 +294,7 @@ GitHub Release 共发布 **17 个 ZIP**（**6 个独立 VF 包 + 11 个静态多
 5. **终端图标重叠 / 必须严格单格**：换 `FilideFont-NFM.zip`（`600/600` 单格，Release 提供基础版 10 档静态［5 直立 + 5 斜体］）。
 6. **旧软件不支持 VF**：下对应区域的静态 ZIP（全系列统一为 **10 档静态［5 直立 + 5 斜体］**，其中 NF/CJK 斜体为拉丁倾斜、汉字/图标直立；纯基础版 `FilideFont.zip` 同时含 WOFF2）。
 
-> `CJK` 全集版（`U+4E00–U+9FFF` + 假名 + 谚文）与 `NFM-CJK` 可通过下方统一构建命令本地生成。
+> `CJK` 全集版（`U+4E00–U+9FFF` + 假名 + 谚文）与 `NFM-CJK` 可通过下方统一构建命令本地生成；比例宽度实验版 `Filide Font Text` 同样不进入 Release，可通过 `scripts/builders/build_text.py` 本地自建。
 
 ## 本地构建、校验与打包
 
