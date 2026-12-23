@@ -283,7 +283,7 @@ jobs:
 
           所有压缩包均内置 **`LICENSE`（SIL OFL 1.1）**，并附带同名 `.sha256` 校验文件；所有版本均保留 Filide 基础版的编程连字（`calt` / `liga`）、`zero`、样式集（`ss01`–`ss04`）与字符变体（`cv01`–`cv10`、`cv30`–`cv49`）。
 
-          - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`。静态包包含 10 档（5 直立 + 5 斜体）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
+          - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、Latin Extended-A（`128/128`）、常用数学/箭头/货币/标点符号、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`，内置 `gasp` v1 与等宽 `PANOSE`。静态包包含 10 档（5 直立 + 5 斜体）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
           - **NF 版（`FilideFont-NF`）**：在基础版上叠加 Nerd Fonts v3.5.1（`+10,594` 图标，跳过与原生符号重合的 30 个码位），采用 `1200/900` 双格大图标，适合编辑器与图标后带空格的终端。
           - **NFM 版（`FilideFont-NFM`）**：在基础版上叠加 Nerd Fonts v3.5.1，严格 `600/600` 单格无溢出，适合紧凑状态栏与无空格终端（Release 提供基础版 10 档静态）。
           - **SC 版（`FilideFont-SC`）**：覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 10 档静态（5 直立 + 5 斜体）。
@@ -309,17 +309,17 @@ jobs:
           ### 2. 静态多字重 ZIP（11 个包，均含 `LICENSE`）
           | 分组 | 发布包 | 内含字重 | 校验 |
           | :--- | :--- | :--- | :--- |
-          | 基础版 | [FilideFont.zip]({base}/FilideFont.zip) | 8 档静态（含斜体）+ WOFF2 | [.sha256]({base}/FilideFont.zip.sha256) |
-          | 基础版 | [FilideFont-NF.zip]({base}/FilideFont-NF.zip) | 5 档直立（`Light / Regular / Medium / SemiBold / Bold`） | [.sha256]({base}/FilideFont-NF.zip.sha256) |
-          | 基础版 | [FilideFont-NFM.zip]({base}/FilideFont-NFM.zip) | 5 档直立（`Light / Regular / Medium / SemiBold / Bold`） | [.sha256]({base}/FilideFont-NFM.zip.sha256) |
-          | CJK | [FilideFont-SC.zip]({base}/FilideFont-SC.zip) | 5 档直立（GB2312） | [.sha256]({base}/FilideFont-SC.zip.sha256) |
-          | CJK | [FilideFont-TC.zip]({base}/FilideFont-TC.zip) | 5 档直立（Big5） | [.sha256]({base}/FilideFont-TC.zip.sha256) |
-          | CJK | [FilideFont-JP.zip]({base}/FilideFont-JP.zip) | 5 档直立（假名 + Shift_JIS，无 VF） | [.sha256]({base}/FilideFont-JP.zip.sha256) |
-          | CJK | [FilideFont-KR.zip]({base}/FilideFont-KR.zip) | 5 档直立（谚文 + Jamo + KS X 1001，无 VF） | [.sha256]({base}/FilideFont-KR.zip.sha256) |
-          | NF + CJK | [FilideFont-NF-SC.zip]({base}/FilideFont-NF-SC.zip) | 5 档直立（SC + NF 双格） | [.sha256]({base}/FilideFont-NF-SC.zip.sha256) |
-          | NF + CJK | [FilideFont-NF-TC.zip]({base}/FilideFont-NF-TC.zip) | 5 档直立（TC + NF 双格） | [.sha256]({base}/FilideFont-NF-TC.zip.sha256) |
-          | NF + CJK | [FilideFont-NF-JP.zip]({base}/FilideFont-NF-JP.zip) | 5 档直立（JP + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-JP.zip.sha256) |
-          | NF + CJK | [FilideFont-NF-KR.zip]({base}/FilideFont-NF-KR.zip) | 5 档直立（KR + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-KR.zip.sha256) |
+          | 基础版 | [FilideFont.zip]({base}/FilideFont.zip) | 10 档静态（5 直立 + 5 斜体）+ WOFF2 | [.sha256]({base}/FilideFont.zip.sha256) |
+          | 基础版 | [FilideFont-NF.zip]({base}/FilideFont-NF.zip) | 10 档（5 直立 + 5 斜体：`Light`–`Bold`） | [.sha256]({base}/FilideFont-NF.zip.sha256) |
+          | 基础版 | [FilideFont-NFM.zip]({base}/FilideFont-NFM.zip) | 10 档（5 直立 + 5 斜体：`Light`–`Bold`） | [.sha256]({base}/FilideFont-NFM.zip.sha256) |
+          | CJK | [FilideFont-SC.zip]({base}/FilideFont-SC.zip) | 10 档（5 直立 + 5 斜体，GB2312） | [.sha256]({base}/FilideFont-SC.zip.sha256) |
+          | CJK | [FilideFont-TC.zip]({base}/FilideFont-TC.zip) | 10 档（5 直立 + 5 斜体，Big5） | [.sha256]({base}/FilideFont-TC.zip.sha256) |
+          | CJK | [FilideFont-JP.zip]({base}/FilideFont-JP.zip) | 10 档（5 直立 + 5 斜体，假名 + Shift_JIS，无 VF） | [.sha256]({base}/FilideFont-JP.zip.sha256) |
+          | CJK | [FilideFont-KR.zip]({base}/FilideFont-KR.zip) | 10 档（5 直立 + 5 斜体，谚文 + Jamo + KS X 1001，无 VF） | [.sha256]({base}/FilideFont-KR.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-SC.zip]({base}/FilideFont-NF-SC.zip) | 10 档（5 直立 + 5 斜体，SC + NF 双格） | [.sha256]({base}/FilideFont-NF-SC.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-TC.zip]({base}/FilideFont-NF-TC.zip) | 10 档（5 直立 + 5 斜体，TC + NF 双格） | [.sha256]({base}/FilideFont-NF-TC.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-JP.zip]({base}/FilideFont-NF-JP.zip) | 10 档（5 直立 + 5 斜体，JP + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-JP.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-KR.zip]({base}/FilideFont-NF-KR.zip) | 10 档（5 直立 + 5 斜体，KR + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-KR.zip.sha256) |
 
           ---
 
