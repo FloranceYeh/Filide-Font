@@ -34,7 +34,7 @@
 
 ```text
 FilideFont/
-├── VERSION                          # 统一版本源（3.4.0）
+├── VERSION                          # 统一版本源（3.5.0）
 ├── README.md                        # 说明文档
 ├── LICENSE                          # SIL Open Font License 1.1 (OFL-1.1) 许可证
 ├── requirements.txt                 # Python 依赖清单
@@ -110,7 +110,7 @@ FilideFont/
 ## 字体度量（Metrics）
 
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
-- **版本**：`Version 3.400`（`VERSION`: `3.4.0`）
+- **版本**：`Version 3.500`（`VERSION`: `3.5.0`）
 - **字形总数**：
   - **静态字重（Regular / Italic 等）**：`1379`（`1037` 个 Unicode 字符［`921` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
   - **可变字体（VF）**：`1372`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1372/1372]**）
