@@ -187,6 +187,17 @@ def main():
         f"{len(ligs)} ligatures, {len(tiles)} tiles, {applied} dynamic overrides."
     )
 
+    # Auto-sync filide-font-specimen.html (GLYPHS, UI counts, embedded preview WOFF2s)
+    try:
+        from scripts.sync_specimen import sync_specimen
+        sync_specimen(update_fonts=True)
+    except Exception:
+        try:
+            from sync_specimen import sync_specimen
+            sync_specimen(update_fonts=True)
+        except Exception as exc:
+            print(f"Skipping specimen auto-sync: {exc}")
+
 
 if __name__ == "__main__":
     main()
