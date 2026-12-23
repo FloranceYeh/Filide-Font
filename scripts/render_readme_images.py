@@ -427,7 +427,7 @@ def make_hero():
         ("<=<", False, "#a78bfa", "flared"),
         ("=||=", False, "#fb7185", "barrier"),
         ("~~@~~", False, "#2dd4bf", "wrap"),
-        ("Callll", True, "#fbbf24", "cursive"),
+        ("Cllll", True, "#fbbf24", "cursive"),
     ]
     slot_w = (sx2 - sx1) / len(samples)
     for idx, (seq, is_it, col, tag) in enumerate(samples):
@@ -608,7 +608,7 @@ def make_cursive():
 
     chains = [
         ("allll", "#38bdf8", "al_open + l_mid + l_end"),
-        ("Callll", "#818cf8", "Cl_open + l_mid + l_end"),
+        ("Cllll", "#818cf8", "Cl_open + l_mid + l_end"),
         ("ellll", "#34d399", "el_open + l_mid + l_end"),
         ("kllll", "#c084fc", "kl_open + l_mid + l_end"),
         ("ftftf", "#fbbf24", "f_start + t_mid + ..."),
@@ -695,7 +695,7 @@ def make_code():
         [("  ", "#000000", False, False)],
         [("function ", "#c084fc", True, True), ("stream", "#38bdf8", False, True), ("(tag: ", "#e2e8f0", False, False), ("string", "#34d399", True, True), (") ", "#e2e8f0", False, False), ("-->", "#38bdf8", False, False), (" ", "#e2e8f0", False, False), ("string", "#34d399", True, True), (" {", "#e2e8f0", False, False)],
         [("  const ", "#c084fc", True, True), ("path", "#e2e8f0", True, True), (" = ", "#e2e8f0", False, False), ("\"#(\" ", "#34d399", False, False), ("<~>", "#38bdf8", False, False), (" \"#)\"", "#34d399", False, False), (";", "#e2e8f0", False, False), ("  // allll ftftf ffi", "#64748b", True, True)],
-        [("  return ", "#c084fc", True, True), ("`${tag} ", "#34d399", False, False), ("==>>", "#818cf8", False, False), (" ${path}`", "#34d399", False, False), (";", "#e2e8f0", False, False), ("  // Callll", "#64748b", True, True)],
+        [("  return ", "#c084fc", True, True), ("`${tag} ", "#34d399", False, False), ("==>>", "#818cf8", False, False), (" ${path}`", "#34d399", False, False), (";", "#e2e8f0", False, False), ("  // Cllll", "#64748b", True, True)],
         [("}", "#e2e8f0", False, False)],
     ]
 

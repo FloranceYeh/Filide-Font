@@ -307,7 +307,7 @@ def build_italic_l_chain_tiles():
 
     Each entry maps glyph_name -> (width_cells, polylines).
     Because every tile splits the exact ll bridge at x = 12.0, any length
-    (ll, lll, llll, alll, Calll, ellll, kllll...) joins with 100% identical
+    (ll, lll, llll, alll, Clll, ellll, kllll...) joins with 100% identical
     smoothness and zero flat shelf or seam.
     """
     ligs = build_italic_cursive_ligatures()

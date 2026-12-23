@@ -144,7 +144,7 @@ FilideFont/
 - **手写斜体与字母连字（默认开启）**：
   - **`20` 个手写斜体小写字母**：`abdfhijklmnpqrtuvwxy`（在静态 Italic 与 VF `slnt -10..-5` 下默认生效）。
   - **`20` 组斜体手写连字**：`ff`、`fi`、`ffi`、`ft`、`tf`、`tt` 及 `14` 组保留主干轮廓的 `*l`（`Cl`、`cl`、`el`、`il`、`tl`、`ll`、`al`、`dl`、`hl`、`kl`、`ml`、`nl`、`ul`、`xl`）。
-  - **`16` 个无限 `l` 链式切片**：`14` 个 `liga_it_*l_open` + `liga_it_l_mid` + `liga_it_l_end`，支持任意长度的 `allll`、`Callll`、`ellll`、`kllll` 无缝连接。
+  - **`16` 个无限 `l` 链式切片**：`14` 个 `liga_it_*l_open` + `liga_it_l_mid` + `liga_it_l_end`，支持任意长度的 `allll`、`Cllll`、`ellll`、`kllll` 无缝连接。
   - **`6` 个直立字母连字**：`ff`、`ft`、`tf`、`tt`、`fi`、`ffi`（`liga_up_*`），搭配 `6` 个直立及 `6` 个斜体 `t`/`f` 无限交错切片（`liga_{it,up}_{t,f}_tf_{start,mid,end}`），支持任意长度的 `ftftf`、`tftftf` 横梁齐平连写。
 - **连续平滑波浪与解析交点**：
   - `~` 长链在遭遇 `|`、`/`、`\` 时整段正弦波连续贯穿至障碍符中心 `xc`（统一过零相位，无挤出的半格小弧线）；
