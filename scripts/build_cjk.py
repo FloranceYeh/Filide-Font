@@ -1,30 +1,40 @@
 #!/usr/bin/env python3
 """Standalone builder for Filide Font SC / TC / JP / KR (2:1 monospace CJK editions).
 
-Edition sources (all visually matched around weight 350 on Filide's 1200/600 grid):
-  - SC (Simplified Chinese):  WenYuan Rounded SC       (wght=350, GB2312 / full)
-  - TC (Traditional Chinese): Chiron GoRound TC        (350N,     Big5 / full)
-  - JP (Japanese):            Resource Han Rounded JP  (Normal,   Kana + Shift_JIS / full)
-  - KR (Korean):              Resource Han Rounded KR  (Normal,   Hangul + Jamo + KS X 1001 / full)
+Edition sources (all visually matched to Filide's 1200/600 grid):
+  - SC (Simplified Chinese):  WenYuan Rounded SC       (VF wght 280/350/650 -> Light/Regular/Bold)
+  - TC (Traditional Chinese): Chiron GoRound TC        (VF wght 280/350/650 -> Light/Regular/Bold;
+                                                        falls back to static 350N for Regular)
+  - JP (Japanese):            Resource Han Rounded JP  (static Light / Normal / Bold)
+  - KR (Korean):              Resource Han Rounded KR  (static Light / Normal / Bold)
 
-Keeps the lightweight Latin/symbol build (`scripts/build.py`) completely untouched.
-Preserves all existing Filide Font glyphs (including the 116 fullwidth ASCII & CJK
-punctuation marks), metrics (halfwidth=600, fullwidth/CJK=1200, UPM=1000), and all
-OpenType GSUB features (`calt`, `liga`, `zero`, `ss01`-`ss04`, `cv01`-`cv10`, `cv30`-`cv49`).
+Supports:
+  - Default single Regular build (backwards-compatible with sync_specimen.py)
+  - Multi-weight static builds (--weights Light,Regular,Bold)
+  - Variable font builds (--vf) for SC / TC / CJK-SC / CJK-TC (merges glyf + gvar)
+  - One-time subset cache for VF sources (avoids re-subsetting per weight)
+
+Preserves all existing Filide Font glyphs, metrics (halfwidth=600, fullwidth/CJK=1200,
+UPM=1000), and all OpenType GSUB features.
 """
 import argparse
+import copy
 from pathlib import Path
 
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_v_a_r import TupleVariation
 from fontTools.varLib.instancer import instantiateVariableFont
 
 from rhr_trim import trim_font_hv_stubs
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
+DEFAULT_BASE_VF = ROOT / "dist" / "FilideFont-VF.ttf"
+WEIGHTS_DIR = ROOT / "dist" / "weights" / "ttf"
+CACHE_DIR = Path("/tmp/filide_cjk_cache")
 
 # Default visual tuning matched to Filide Font's cap center (350.0) & stroke weight
 CJK_ADVANCE = 1200
@@ -32,90 +42,127 @@ CJK_SRC_EM = 1000
 DEFAULT_SCALE = 0.98
 DEFAULT_DY = -45
 
+# Linearly maps onto Filide Font VF wght axis (300=Light, 400=Regular, 700=Bold)
+VF_WGHT_MAP = {
+    "Light": 280,
+    "Regular": 350,
+    "Medium": 450,
+    "SemiBold": 550,
+    "Bold": 650,
+}
+VF_WGHT_RANGE = (280, 350, 650)
+
+# Resource Han Rounded v0.990 static weight mapping
+RHR_WEIGHT_FILES = {
+    "Light": "Light",
+    "Regular": "Normal",
+    "Medium": "Regular",
+    "SemiBold": "Medium",
+    "Bold": "Bold",
+}
+
 VARIANTS = {
     "sc": {
         "family": "Filide Font SC",
-        "ps_name": "FilideFontSC-Regular",
+        "ps_prefix": "FilideFontSC",
         "source": Path("/tmp/WenYuanRoundedSCVF.ttf"),
         "source_label": "WenYuan Rounded SC",
         "default_charset": "gb2312",
         "wght": 350,
+        "supports_vf": True,
         "codepage_bit": 18,  # Simplified Chinese (GBK)
-        "out": ROOT / "dist" / "sc" / "FilideFontSC-Regular.ttf",
+        "out_dir": ROOT / "dist" / "sc",
     },
     "tc": {
         "family": "Filide Font TC",
-        "ps_name": "FilideFontTC-Regular",
-        "source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
+        "ps_prefix": "FilideFontTC",
+        "source": Path("/tmp/ChironGoRoundTCVF.ttf"),
+        "fallback_source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
         "source_label": "Chiron GoRound TC",
         "default_charset": "big5",
         "wght": 350,
+        "supports_vf": True,
         "codepage_bit": 20,  # Traditional Chinese (Big5)
-        "out": ROOT / "dist" / "tc" / "FilideFontTC-Regular.ttf",
+        "out_dir": ROOT / "dist" / "tc",
     },
     "jp": {
         "family": "Filide Font JP",
-        "ps_name": "FilideFontJP-Regular",
+        "ps_prefix": "FilideFontJP",
+        "source_dir": Path("/tmp/rhr_jp"),
+        "source_prefix": "ResourceHanRoundedJP",
         "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
         "source_label": "Resource Han Rounded JP",
         "default_charset": "jis",
         "wght": 350,
+        "supports_vf": False,
         "codepage_bit": 17,  # JIS/Japan
         "trim_hv_stubs": True,
-        "out": ROOT / "dist" / "jp" / "FilideFontJP-Regular.ttf",
+        "out_dir": ROOT / "dist" / "jp",
     },
     "kr": {
         "family": "Filide Font KR",
-        "ps_name": "FilideFontKR-Regular",
+        "ps_prefix": "FilideFontKR",
+        "source_dir": Path("/tmp/rhr_kr"),
+        "source_prefix": "ResourceHanRoundedKR",
         "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
         "source_label": "Resource Han Rounded KR",
         "default_charset": "korean",
         "wght": 350,
+        "supports_vf": False,
         "codepage_bit": 19,  # Korean Wansung
         "trim_hv_stubs": True,
-        "out": ROOT / "dist" / "kr" / "FilideFontKR-Regular.ttf",
+        "out_dir": ROOT / "dist" / "kr",
     },
     "cjk-sc": {
         "family": "Filide Font CJK SC",
-        "ps_name": "FilideFontCJKSC-Regular",
+        "ps_prefix": "FilideFontCJKSC",
         "source": Path("/tmp/WenYuanRoundedSCVF.ttf"),
         "source_label": "WenYuan Rounded SC",
         "default_charset": "full",
         "wght": 350,
+        "supports_vf": True,
         "codepage_bit": 18,
-        "out": ROOT / "dist" / "cjk-sc" / "FilideFontCJKSC-Regular.ttf",
+        "out_dir": ROOT / "dist" / "cjk-sc",
     },
     "cjk-tc": {
         "family": "Filide Font CJK TC",
-        "ps_name": "FilideFontCJKTC-Regular",
-        "source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
+        "ps_prefix": "FilideFontCJKTC",
+        "source": Path("/tmp/ChironGoRoundTCVF.ttf"),
+        "fallback_source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
         "source_label": "Chiron GoRound TC",
         "default_charset": "full",
         "wght": 350,
+        "supports_vf": True,
         "codepage_bit": 20,
-        "out": ROOT / "dist" / "cjk-tc" / "FilideFontCJKTC-Regular.ttf",
+        "out_dir": ROOT / "dist" / "cjk-tc",
     },
     "cjk-jp": {
         "family": "Filide Font CJK JP",
-        "ps_name": "FilideFontCJKJP-Regular",
+        "ps_prefix": "FilideFontCJKJP",
+        "source_dir": Path("/tmp/rhr_jp"),
+        "source_prefix": "ResourceHanRoundedJP",
         "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
         "source_label": "Resource Han Rounded JP",
         "default_charset": "full",
         "wght": 350,
+        "supports_vf": False,
         "codepage_bit": 17,
         "trim_hv_stubs": True,
-        "out": ROOT / "dist" / "cjk-jp" / "FilideFontCJKJP-Regular.ttf",
+        "out_dir": ROOT / "dist" / "cjk-jp",
     },
     "cjk-kr": {
         "family": "Filide Font CJK KR",
-        "ps_name": "FilideFontCJKKR-Regular",
+        "ps_prefix": "FilideFontCJKKR",
+        "source_dir": Path("/tmp/rhr_kr"),
+        "source_prefix": "ResourceHanRoundedKR",
         "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
         "source_label": "Resource Han Rounded KR",
         "default_charset": "full",
         "wght": 350,
+        "supports_vf": False,
         "codepage_bit": 19,
         "trim_hv_stubs": True,
-        "out": ROOT / "dist" / "cjk-kr" / "FilideFontCJKKR-Regular.ttf",
+        "out_dir": ROOT / "dist" / "cjk-kr",
     },
 }
 
@@ -123,7 +170,7 @@ VARIANTS = {
 def collect_gb2312_hanzi() -> list[int]:
     """Return all GB2312 Level-1 & Level-2 Simplified Chinese Hanzi codepoints."""
     cps = set()
-    for b1 in range(0xB0, 0xF8):  # Level 1 (B0-D7) + Level 2 (D8-F7)
+    for b1 in range(0xB0, 0xF8):
         for b2 in range(0xA1, 0xFF):
             try:
                 ch = bytes([b1, b2]).decode("gb2312")
@@ -155,9 +202,9 @@ def collect_big5_hanzi() -> list[int]:
 def collect_jis_chars() -> list[int]:
     """Return Hiragana, Katakana, and Shift_JIS Level-1 & Level-2 Kanji."""
     cps = set()
-    cps.update(range(0x3041, 0x3097))  # Hiragana
-    cps.update(range(0x30A1, 0x30FB))  # Katakana
-    cps.update(range(0x30FC, 0x30FF))  # Katakana prolongation / iteration marks
+    cps.update(range(0x3041, 0x3097))
+    cps.update(range(0x30A1, 0x30FB))
+    cps.update(range(0x30FC, 0x30FF))
     for b1 in range(0x81, 0xFC):
         if 0xA0 <= b1 <= 0xDF:
             continue
@@ -176,8 +223,8 @@ def collect_jis_chars() -> list[int]:
 def collect_korean_chars() -> list[int]:
     """Return all Hangul syllables (11,172), Compat Jamo, and KS X 1001 Hanja."""
     cps = set()
-    cps.update(range(0xAC00, 0xD7A4))  # All Hangul syllables
-    cps.update(range(0x3131, 0x318F))  # Hangul Compatibility Jamo
+    cps.update(range(0xAC00, 0xD7A4))
+    cps.update(range(0x3131, 0x318F))
     for b1 in range(0xB0, 0xFF):
         for b2 in range(0xA1, 0xFF):
             try:
@@ -226,9 +273,90 @@ def rename_font(tt: TTFont, family: str, subfamily: str, ps_name: str) -> None:
         name_tbl.setName(val, name_id, 1, 0, 0)
 
 
+def resolve_base_ttf(weight: str, explicit_base: Path | None = None) -> Path:
+    if explicit_base is not None:
+        return explicit_base
+    if weight == "Regular" and DEFAULT_BASE_TTF.exists():
+        return DEFAULT_BASE_TTF
+    cand = WEIGHTS_DIR / f"FilideFont-{weight}.ttf"
+    if cand.exists():
+        return cand
+    return DEFAULT_BASE_TTF
+
+
+def resolve_cjk_source(cfg: dict, weight: str, explicit_src: Path | None = None) -> Path:
+    if explicit_src is not None:
+        return explicit_src
+    if "source_dir" in cfg and "source_prefix" in cfg:
+        rhr_name = RHR_WEIGHT_FILES.get(weight, "Normal")
+        cand = cfg["source_dir"] / f"{cfg['source_prefix']}-{rhr_name}.ttf"
+        if cand.exists():
+            return cand
+    src = cfg["source"]
+    if src.exists():
+        return src
+    fallback = cfg.get("fallback_source")
+    if fallback is not None and fallback.exists():
+        return fallback
+    return src
+
+
+def get_subsetted_vf_cache(
+    variant: str,
+    src_path: Path,
+    base_cmap: dict[int, str],
+    target_cps: list[int],
+    charset: str,
+) -> tuple[Path, list[int]]:
+    """Subset a CJK VF once and pin ital=0, remapping wght linearly to (280, 350, 650)."""
+    cjk_probe = TTFont(str(src_path))
+    cjk_cmap_full = cjk_probe.getBestCmap()
+    missing_cps = [cp for cp in target_cps if cp not in base_cmap and cp in cjk_cmap_full]
+
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / f"{variant}_{charset}_vf.ttf"
+    if cache_path.exists():
+        print(f"[build_{variant}] Reusing cached CJK VF base: {cache_path}")
+        return cache_path, missing_cps
+
+    print(f"[build_{variant}] Subsetting {src_path.name} ({charset}, {len(missing_cps)} glyphs) -> cache...")
+    opt = Options()
+    opt.layout_features = []
+    opt.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "VORG", "vhea", "vmtx", "VVAR", "gasp"]
+    sub = Subsetter(options=opt)
+    sub.populate(unicodes=missing_cps)
+    sub.subset(cjk_probe)
+
+    axes = {a.axisTag: a for a in cjk_probe["fvar"].axes}
+    inst_loc: dict = {}
+    if "ital" in axes:
+        inst_loc["ital"] = 0
+    if "wght" in axes:
+        w_min = max(axes["wght"].minValue, VF_WGHT_RANGE[0])
+        w_def = min(max(axes["wght"].defaultValue, w_min), axes["wght"].maxValue)
+        w_def = VF_WGHT_RANGE[1]
+        w_max = min(axes["wght"].maxValue, VF_WGHT_RANGE[2])
+        inst_loc["wght"] = (w_min, w_def, w_max)
+    print(f"[build_{variant}] Partially instancing VF at {inst_loc}...")
+    vf_sub = instantiateVariableFont(cjk_probe, inst_loc, inplace=True)
+    vf_sub.save(str(cache_path))
+    print(f"[build_{variant}] Cached {cache_path} ({cache_path.stat().st_size / (1024 * 1024):.2f} MB)")
+    return cache_path, missing_cps
+
+
+def _write_woff2(ttf_path: Path, label: str) -> None:
+    out_woff2 = ttf_path.with_suffix(".woff2")
+    wf = TTFont(str(ttf_path))
+    wf.flavor = "woff2"
+    wf.save(str(out_woff2))
+    wf_mb = out_woff2.stat().st_size / (1024 * 1024)
+    print(f"[{label}] Saved {out_woff2} ({wf_mb:.2f} MB)")
+
+
 def build_variant(
     variant: str,
-    base_ttf_path: Path = DEFAULT_BASE_TTF,
+    weight: str = "Regular",
+    base_ttf_path: Path | None = None,
     cjk_font_path: Path | None = None,
     out_ttf_path: Path | None = None,
     cjk_wght: float | None = None,
@@ -237,51 +365,53 @@ def build_variant(
     charset: str | None = None,
     make_woff2: bool = True,
     trim_stubs: bool = True,
-) -> None:
+    cached_vf_path: Path | None = None,
+) -> Path:
     cfg = VARIANTS[variant]
-    src_path = cjk_font_path or cfg["source"]
-    dst_path = out_ttf_path or cfg["out"]
+    resolved_base = resolve_base_ttf(weight, base_ttf_path)
+    src_path = cached_vf_path or resolve_cjk_source(cfg, weight, cjk_font_path)
+    dst_path = out_ttf_path or (cfg["out_dir"] / f"{cfg['ps_prefix']}-{weight}.ttf")
     target_charset = charset or cfg["default_charset"]
-    wght = cjk_wght if cjk_wght is not None else cfg["wght"]
+    wght = cjk_wght if cjk_wght is not None else VF_WGHT_MAP.get(weight, cfg["wght"])
 
-    if not base_ttf_path.exists():
-        raise FileNotFoundError(f"Base font not found: {base_ttf_path} (run scripts/build.py first)")
+    if not resolved_base.exists():
+        raise FileNotFoundError(f"Base font not found: {resolved_base} (run scripts/build.py first)")
     if not src_path.exists():
         raise FileNotFoundError(f"CJK source font not found: {src_path}")
 
-    print(f"[build_{variant}] Loading base: {base_ttf_path}")
-    base = TTFont(str(base_ttf_path))
+    print(f"[build_{variant}:{weight}] Base={resolved_base.name}, Source={src_path.name}")
+    base = TTFont(str(resolved_base))
     base_cmap = base.getBestCmap()
 
     target_cps = collect_target_codepoints(target_charset)
-    print(f"[build_{variant}] Loading & subsetting {cfg['source_label']} ({target_charset}, max {len(target_cps)} cps)...")
     cjk = TTFont(str(src_path))
     cjk_cmap_full = cjk.getBestCmap()
     missing_cps = [cp for cp in target_cps if cp not in base_cmap and cp in cjk_cmap_full]
-    print(f"[build_{variant}] Adding {len(missing_cps)} glyphs (keeping all {len(base_cmap)} Filide glyphs)")
+    print(f"[build_{variant}:{weight}] Adding {len(missing_cps)} glyphs (keeping all {len(base_cmap)} Filide glyphs)")
 
-    opt = Options()
-    opt.layout_features = []
-    opt.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "VORG", "vhea", "vmtx"]
-    sub = Subsetter(options=opt)
-    sub.populate(unicodes=missing_cps)
-    sub.subset(cjk)
+    if cached_vf_path is None:
+        opt = Options()
+        opt.layout_features = []
+        opt.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "VORG", "vhea", "vmtx"]
+        sub = Subsetter(options=opt)
+        sub.populate(unicodes=missing_cps)
+        sub.subset(cjk)
 
     if "fvar" in cjk:
         axes = {a.axisTag: a for a in cjk["fvar"].axes}
-        inst_loc = {}
+        inst_loc: dict = {}
         if "wght" in axes:
             inst_loc["wght"] = wght
         if "ital" in axes:
             inst_loc["ital"] = 0
-        print(f"[build_{variant}] Instantiating VF at {inst_loc}...")
+        print(f"[build_{variant}:{weight}] Instantiating VF at {inst_loc}...")
         cjk = instantiateVariableFont(cjk, inst_loc, inplace=True)
     else:
-        print(f"[build_{variant}] Using static source font directly ({src_path.name})")
+        print(f"[build_{variant}:{weight}] Using static source font directly ({src_path.name})")
 
     if trim_stubs and cfg.get("trim_hv_stubs"):
         trimmed = trim_font_hv_stubs(cjk)
-        print(f"[build_{variant}] Trimmed bottom H/V U-stubs on {trimmed} glyphs")
+        print(f"[build_{variant}:{weight}] Trimmed bottom H/V U-stubs on {trimmed} glyphs")
 
     cjk_cmap = cjk.getBestCmap()
     cjk_gs = cjk.getGlyphSet()
@@ -324,22 +454,148 @@ def build_variant(
                     continue
                 st.cmap[cp] = gname
 
-    rename_font(base, cfg["family"], "Regular", cfg["ps_name"])
+    rename_font(base, cfg["family"], weight, f"{cfg['ps_prefix']}-{weight}")
     if "OS/2" in base:
         base["OS/2"].ulCodePageRange1 |= (1 << cfg["codepage_bit"])
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     base.save(str(dst_path))
     ttf_mb = dst_path.stat().st_size / (1024 * 1024)
-    print(f"[build_{variant}] Saved {dst_path} ({ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} added)")
+    print(f"[build_{variant}:{weight}] Saved {dst_path} ({ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} added)")
 
     if make_woff2:
-        out_woff2 = dst_path.with_suffix(".woff2")
-        wf = TTFont(str(dst_path))
-        wf.flavor = "woff2"
-        wf.save(str(out_woff2))
-        wf_mb = out_woff2.stat().st_size / (1024 * 1024)
-        print(f"[build_{variant}] Saved {out_woff2} ({wf_mb:.2f} MB)")
+        _write_woff2(dst_path, f"build_{variant}:{weight}")
+    return dst_path
+
+
+def build_variant_vf(
+    variant: str,
+    base_vf_path: Path = DEFAULT_BASE_VF,
+    cjk_vf_path: Path | None = None,
+    out_ttf_path: Path | None = None,
+    scale: float = DEFAULT_SCALE,
+    dy: float = DEFAULT_DY,
+    charset: str | None = None,
+    make_woff2: bool = True,
+) -> Path:
+    """Merge a subsetted CJK VF (glyf + gvar) directly into FilideFont-VF.ttf."""
+    cfg = VARIANTS[variant]
+    if not cfg.get("supports_vf"):
+        raise ValueError(f"Variant '{variant}' has no native upstream variable font.")
+    src_path = cjk_vf_path or cfg["source"]
+    dst_path = out_ttf_path or (cfg["out_dir"] / f"{cfg['ps_prefix']}-VF.ttf")
+    target_charset = charset or cfg["default_charset"]
+
+    if not base_vf_path.exists():
+        raise FileNotFoundError(f"Base VF not found: {base_vf_path} (run scripts/build.py first)")
+    if not src_path.exists():
+        raise FileNotFoundError(f"CJK VF source not found: {src_path}")
+
+    vf_base = TTFont(str(base_vf_path))
+    base_cmap = vf_base.getBestCmap()
+    target_cps = collect_target_codepoints(target_charset)
+
+    cache_path, missing_cps = get_subsetted_vf_cache(variant, src_path, base_cmap, target_cps, target_charset)
+    src_vf = TTFont(str(cache_path))
+    src_cmap = src_vf.getBestCmap()
+    src_glyf = src_vf["glyf"]
+    src_gvar = src_vf["gvar"]
+
+    vf_glyf = vf_base["glyf"]
+    vf_hmtx = vf_base["hmtx"]
+    vf_gvar = vf_base["gvar"]
+    _ = vf_gvar.variations
+    vf_order = list(vf_base.getGlyphOrder())
+    vf_existing = set(vf_order)
+
+    x_off = (CJK_ADVANCE - CJK_SRC_EM * scale) / 2.0
+    added_vf: dict[int, str] = {}
+    comp_skipped = 0
+
+    for cp in missing_cps:
+        sn = src_cmap.get(cp)
+        if not sn or sn not in src_glyf:
+            continue
+        dn = f"uni{cp:04X}"
+        if dn in vf_existing:
+            continue
+        sg = src_glyf[sn]
+        dg = copy.deepcopy(sg)
+        if dg.isComposite():
+            comp_skipped += 1
+            continue
+        if dg.numberOfContours > 0:
+            coords, _ends, _flags = dg.getCoordinates(src_glyf)
+            new_coords = [(int(round(x * scale + x_off)), int(round(y * scale + dy))) for x, y in coords]
+            dg.coordinates = type(coords)(new_coords)
+        vf_glyf[dn] = dg
+        dg.recalcBounds(vf_glyf)
+        lsb = dg.xMin if hasattr(dg, "xMin") and dg.numberOfContours != 0 else 0
+        vf_hmtx[dn] = (CJK_ADVANCE, lsb)
+
+        if sn in src_gvar.variations:
+            new_vars = []
+            for tv in src_gvar.variations[sn]:
+                new_axes = dict(tv.axes)
+                new_coords = []
+                for pt in tv.coordinates:
+                    if pt is None:
+                        new_coords.append(None)
+                    else:
+                        new_coords.append((int(round(pt[0] * scale)), int(round(pt[1] * scale))))
+                # Lock phantom points so CJK advance stays strictly 1200 across all weights
+                if len(new_coords) >= 4:
+                    for pi in range(-4, 0):
+                        if new_coords[pi] is not None:
+                            new_coords[pi] = (0, 0)
+                new_vars.append(TupleVariation(new_axes, new_coords))
+            vf_gvar.variations[dn] = new_vars
+        else:
+            vf_gvar.variations[dn] = []
+
+        vf_order.append(dn)
+        vf_existing.add(dn)
+        added_vf[cp] = dn
+
+    vf_base.setGlyphOrder(vf_order)
+    vf_base["maxp"].numGlyphs = len(vf_order)
+    for st in vf_base["cmap"].tables:
+        if st.isUnicode() and st.format in (4, 12):
+            for cp, gn in added_vf.items():
+                if st.format == 4 and cp > 0xFFFF:
+                    continue
+                st.cmap[cp] = gn
+
+    # Drop HVAR so advance width comes strictly from hmtx/gvar phantom points
+    if "HVAR" in vf_base:
+        del vf_base["HVAR"]
+
+    rename_font(vf_base, f"{cfg['family']} VF", "Regular", f"{cfg['ps_prefix']}VF-Regular")
+    if "OS/2" in vf_base:
+        vf_base["OS/2"].ulCodePageRange1 |= (1 << cfg["codepage_bit"])
+
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    vf_base.save(str(dst_path))
+    ttf_mb = dst_path.stat().st_size / (1024 * 1024)
+    print(
+        f"[build_{variant}:VF] Saved {dst_path} ({ttf_mb:.2f} MB, {len(vf_order)} glyphs, "
+        f"{len(added_vf)} added, {comp_skipped} composite skipped)"
+    )
+
+    if make_woff2:
+        _write_woff2(dst_path, f"build_{variant}:VF")
+    return dst_path
+
+
+def parse_weights(raw: str) -> list[str]:
+    val = raw.strip()
+    if not val or val.lower() == "none":
+        return []
+    if val.lower() == "3tier":
+        return ["Light", "Regular", "Bold"]
+    if val.lower() == "all":
+        return ["Light", "Regular", "Medium", "SemiBold", "Bold"]
+    return [w.strip() for w in val.split(",") if w.strip()]
 
 
 def main() -> None:
@@ -351,10 +607,18 @@ def main() -> None:
         choices=["sc", "tc", "jp", "kr", "cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr", "all", "all-full"],
         default="sc",
     )
-    ap.add_argument("--base", type=Path, default=DEFAULT_BASE_TTF)
+    ap.add_argument("--base", type=Path, default=None, help="Explicit base TTF (single weight only)")
+    ap.add_argument("--base-vf", type=Path, default=DEFAULT_BASE_VF, help="Explicit base VF TTF")
     ap.add_argument("--cjk-font", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--wght", type=float, default=None)
+    ap.add_argument(
+        "--weights",
+        type=str,
+        default="Regular",
+        help="Comma-separated static weights, '3tier' (Light,Regular,Bold), 'all', or 'none' (default: Regular)",
+    )
+    ap.add_argument("--vf", action="store_true", help="Also build CJK Variable Font (SC/TC only)")
     ap.add_argument("--scale", type=float, default=DEFAULT_SCALE)
     ap.add_argument("--dy", type=float, default=DEFAULT_DY)
     ap.add_argument("--charset", choices=["gb2312", "big5", "jis", "korean", "full"], default=None)
@@ -368,19 +632,53 @@ def main() -> None:
         targets = ["cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr"]
     else:
         targets = [args.variant]
+
+    weights = parse_weights(args.weights)
+
     for v in targets:
-        build_variant(
-            variant=v,
-            base_ttf_path=args.base,
-            cjk_font_path=args.cjk_font if len(targets) == 1 else None,
-            out_ttf_path=args.out if len(targets) == 1 else None,
-            cjk_wght=args.wght,
-            scale=args.scale,
-            dy=args.dy,
-            charset=args.charset if len(targets) == 1 else None,
-            make_woff2=not args.no_woff2,
-            trim_stubs=not args.no_trim_stubs,
-        )
+        cfg = VARIANTS[v]
+        target_charset = (args.charset if len(targets) == 1 else None) or cfg["default_charset"]
+        src_override = args.cjk_font if len(targets) == 1 else None
+        cached_vf: Path | None = None
+
+        # Pre-subset VF source once when building multiple weights and/or VF
+        if cfg.get("supports_vf") and (args.vf or len(weights) > 1):
+            vf_src = src_override or cfg["source"]
+            if vf_src.exists() and "fvar" in TTFont(str(vf_src)):
+                base_cmap = TTFont(str(resolve_base_ttf("Regular", args.base))).getBestCmap()
+                target_cps = collect_target_codepoints(target_charset)
+                cached_vf, _ = get_subsetted_vf_cache(v, vf_src, base_cmap, target_cps, target_charset)
+
+        for w in weights:
+            build_variant(
+                variant=v,
+                weight=w,
+                base_ttf_path=args.base if (len(targets) == 1 and len(weights) == 1) else None,
+                cjk_font_path=src_override,
+                out_ttf_path=args.out if (len(targets) == 1 and len(weights) == 1 and not args.vf) else None,
+                cjk_wght=args.wght if len(weights) == 1 else None,
+                scale=args.scale,
+                dy=args.dy,
+                charset=target_charset,
+                make_woff2=not args.no_woff2,
+                trim_stubs=not args.no_trim_stubs,
+                cached_vf_path=cached_vf,
+            )
+
+        if args.vf:
+            if cfg.get("supports_vf"):
+                build_variant_vf(
+                    variant=v,
+                    base_vf_path=args.base_vf,
+                    cjk_vf_path=src_override,
+                    out_ttf_path=args.out if (len(targets) == 1 and not weights) else None,
+                    scale=args.scale,
+                    dy=args.dy,
+                    charset=target_charset,
+                    make_woff2=not args.no_woff2,
+                )
+            else:
+                print(f"[build_{v}:VF] Skipped (upstream {cfg['source_label']} has no native VF)")
 
 
 if __name__ == "__main__":

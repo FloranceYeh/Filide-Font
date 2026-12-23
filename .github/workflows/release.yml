@@ -9,8 +9,101 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  base:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build base font (VF + 8 static weights)
+        run: python scripts/build.py
+
+      - name: Verify base font outputs
+        run: python scripts/verify.py
+
+      - name: Download Nerd Fonts v3.5.1 symbols
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
+            https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
+          mkdir -p /tmp/nf_symbols
+          unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
+
+      - name: Build base NF (VF + 5 static) & NFM (5 static)
+        run: |
+          set -euo pipefail
+          python scripts/build_nf.py --variant nf --no-woff2 \
+            --base dist/FilideFont-VF.ttf \
+            --out dist/nf/FilideFontNF-VF.ttf \
+            --family "Filide Font NF VF" \
+            --subfamily Regular \
+            --ps-name FilideFontNFVF-Regular
+          for W in Light Regular Medium SemiBold Bold; do
+            python scripts/build_nf.py --variant nf --no-woff2 \
+              --base "dist/weights/ttf/FilideFont-${W}.ttf" \
+              --out "dist/nf/FilideFontNF-${W}.ttf" \
+              --family "Filide Font NF" \
+              --subfamily "${W}" \
+              --ps-name "FilideFontNF-${W}"
+            python scripts/build_nf.py --variant nfm --no-woff2 \
+              --base "dist/weights/ttf/FilideFont-${W}.ttf" \
+              --out "dist/nfm/FilideFontNFM-${W}.ttf" \
+              --family "Filide Font NFM" \
+              --subfamily "${W}" \
+              --ps-name "FilideFontNFM-${W}"
+          done
+
+      - name: Package base release ZIPs + sha256
+        run: python scripts/package_release.py --group base
+
+      - name: Upload base fonts for CJK matrix
+        uses: actions/upload-artifact@v4
+        with:
+          name: base-fonts
+          path: |
+            dist/FilideFont-VF.ttf
+            dist/FilideFont-VF.woff2
+            dist/FilideFont-Regular.ttf
+            dist/weights/ttf/FilideFont-Light.ttf
+            dist/weights/ttf/FilideFont-Regular.ttf
+            dist/weights/ttf/FilideFont-Medium.ttf
+            dist/weights/ttf/FilideFont-SemiBold.ttf
+            dist/weights/ttf/FilideFont-Bold.ttf
+
+      - name: Upload base release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-base
+          path: dist/release/*
+
+  cjk:
+    needs: base
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - locale: sc
+            prefix: FilideFontSC
+            has_vf: true
+          - locale: tc
+            prefix: FilideFontTC
+            has_vf: true
+          - locale: jp
+            prefix: FilideFontJP
+            has_vf: false
+          - locale: kr
+            prefix: FilideFontKR
+            has_vf: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,130 +120,192 @@ jobs:
           sudo apt-get install -y p7zip-full
           pip install -r requirements.txt
 
-      - name: Build base font (VF + 8 static weights)
-        run: python scripts/build.py
+      - name: Download base fonts artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: base-fonts
+          path: dist
 
-      - name: Verify base font outputs
-        run: python scripts/verify.py
-
-      - name: Download upstream CJK rounded sources
+      - name: Download upstream CJK rounded source (${{ matrix.locale }})
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/WenYuanRoundedSCVF.ttf \
-            https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
-          curl -fsSL -o /tmp/ChironGoRoundTC-350N.ttf \
-            https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/STATIC_TTF/ChironGoRoundTC-350N.ttf
-          mkdir -p /tmp/rhr_jp /tmp/rhr_kr
-          curl -fsSL -o /tmp/RHR-JP-0.990.7z \
-            https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
-          7z e -y -o/tmp/rhr_jp /tmp/RHR-JP-0.990.7z ResourceHanRoundedJP-Normal.ttf
-          curl -fsSL -o /tmp/RHR-KR-0.990.7z \
-            https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
-          7z e -y -o/tmp/rhr_kr /tmp/RHR-KR-0.990.7z ResourceHanRoundedKR-Normal.ttf
+          case "${{ matrix.locale }}" in
+            sc)
+              curl -fsSL -o /tmp/WenYuanRoundedSCVF.ttf \
+                https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
+              ;;
+            tc)
+              curl -fsSL -o /tmp/ChironGoRoundTCVF.ttf \
+                https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/VAR_TTF/ChironGoRoundTCVF.ttf
+              ;;
+            jp)
+              mkdir -p /tmp/rhr_jp
+              curl -fsSL -o /tmp/RHR-JP-0.990.7z \
+                https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
+              7z e -y -o/tmp/rhr_jp /tmp/RHR-JP-0.990.7z \
+                ResourceHanRoundedJP-Light.ttf \
+                ResourceHanRoundedJP-Normal.ttf \
+                ResourceHanRoundedJP-Regular.ttf \
+                ResourceHanRoundedJP-Medium.ttf \
+                ResourceHanRoundedJP-Bold.ttf
+              ;;
+            kr)
+              mkdir -p /tmp/rhr_kr
+              curl -fsSL -o /tmp/RHR-KR-0.990.7z \
+                https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
+              7z e -y -o/tmp/rhr_kr /tmp/RHR-KR-0.990.7z \
+                ResourceHanRoundedKR-Light.ttf \
+                ResourceHanRoundedKR-Normal.ttf \
+                ResourceHanRoundedKR-Regular.ttf \
+                ResourceHanRoundedKR-Medium.ttf \
+                ResourceHanRoundedKR-Bold.ttf
+              ;;
+          esac
 
-      - name: Build CJK 2:1 editions (SC / TC / JP / KR + CJK Full)
+      - name: Build CJK 5-tier static & VF (${{ matrix.locale }})
         run: |
-          python scripts/build_cjk.py --variant all
-          python scripts/build_cjk.py --variant all-full
+          set -euo pipefail
+          if [ "${{ matrix.has_vf }}" = "true" ]; then
+            python scripts/build_cjk.py --variant "${{ matrix.locale }}" --weights all --vf --no-woff2
+          else
+            python scripts/build_cjk.py --variant "${{ matrix.locale }}" --weights all --no-woff2
+          fi
 
-      - name: Download Nerd Fonts v3.5.1 symbols & build NF / NFM editions
+      - name: Download Nerd Fonts v3.5.1 symbols
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
             https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
           mkdir -p /tmp/nf_symbols
           unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
-          python scripts/build_nf.py --variant all
 
-      - name: Generate Release Notes & Download Guide
+      - name: Build NF + CJK (${{ matrix.locale }})
+        run: |
+          set -euo pipefail
+          LOC="${{ matrix.locale }}"
+          UPPER="$(echo "$LOC" | tr '[:lower:]' '[:upper:]')"
+          PREFIX="${{ matrix.prefix }}"
+          if [ "${{ matrix.has_vf }}" = "true" ]; then
+            python scripts/build_nf.py --variant nf --no-woff2 \
+              --base "dist/${LOC}/${PREFIX}-VF.ttf" \
+              --out "dist/nf-${LOC}/FilideFontNF-${UPPER}-VF.ttf" \
+              --family "Filide Font NF ${UPPER} VF" \
+              --subfamily Regular \
+              --ps-name "FilideFontNF${UPPER}VF-Regular"
+          fi
+          for W in Light Regular Medium SemiBold Bold; do
+            python scripts/build_nf.py --variant nf --no-woff2 \
+              --base "dist/${LOC}/${PREFIX}-${W}.ttf" \
+              --out "dist/nf-${LOC}/FilideFontNF-${UPPER}-${W}.ttf" \
+              --family "Filide Font NF ${UPPER}" \
+              --subfamily "${W}" \
+              --ps-name "FilideFontNF${UPPER}-${W}"
+          done
+
+      - name: Package ${{ matrix.locale }} release ZIPs + sha256
+        run: python scripts/package_release.py --group "${{ matrix.locale }}"
+
+      - name: Upload ${{ matrix.locale }} release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.locale }}
+          path: dist/release/*
+
+  publish:
+    needs: [base, cjk]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all release ZIPs + sha256
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Stage assets & generate Release Notes
         env:
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
-          python - <<'PYEOF'
+          set -euo pipefail
+          cp LICENSE release-assets/
+
+          python3 - <<'PYEOF'
           import os
+          import textwrap
           from pathlib import Path
-          from fontTools.ttLib import TTFont
 
           tag = os.environ["TAG"]
           repo = os.environ["REPO"]
           base = f"https://github.com/{repo}/releases/download/{tag}"
 
-          def glyph_count(path: str) -> str:
-              return f"{len(TTFont(path).getGlyphOrder()):,}"
+          body = textwrap.dedent(f"""
+          ## 下载指南（按「做减法」选）
 
-          reg = TTFont("dist/FilideFont-Regular.ttf")
-          base_cmap = len(reg.getBestCmap())
-          gsub_feats = len(reg["GSUB"].table.FeatureList.FeatureRecord) if "GSUB" in reg else 0
+          最省心的方式：**先选最全的可变字体（VF）包**，不需要什么再往下减：
 
-          cjk_sc_n = glyph_count("dist/cjk-sc/FilideFontCJKSC-Regular.ttf")
-          cjk_tc_n = glyph_count("dist/cjk-tc/FilideFontCJKTC-Regular.ttf")
-          cjk_jp_n = glyph_count("dist/cjk-jp/FilideFontCJKJP-Regular.ttf")
-          cjk_kr_n = glyph_count("dist/cjk-kr/FilideFontCJKKR-Regular.ttf")
-          nf_cmap = len(TTFont("dist/nf/FilideFontNF-Regular.ttf").getBestCmap())
-          nf_added = nf_cmap - base_cmap
+          1. **全都要（推荐首选）**：下 **[FilideFontNF-SC-VF.zip]({base}/FilideFontNF-SC-VF.zip)** 或 **[FilideFontNF-TC-VF.zip]({base}/FilideFontNF-TC-VF.zip)**（写代码 + 2:1 中文字形 + Nerd Font 图标 + 连续字重调节一次到位）。
+          2. **不要 Nerd Font 图标**：减成纯地区 VF —— [FilideFontSC-VF.zip]({base}/FilideFontSC-VF.zip) / [FilideFontTC-VF.zip]({base}/FilideFontTC-VF.zip)（`JP` / `KR` 上游无原生 VF，直接下对应的静态 ZIP）。
+          3. **不要 CJK 中日韩字形**：减成 **[FilideFontNF-VF.zip]({base}/FilideFontNF-VF.zip)**。
+          4. **既不要 NF 也不要 CJK**：减成纯基础版 **[FilideFont-VF.zip]({base}/FilideFont-VF.zip)**（内含 `FilideFont-VF.ttf` 与网页端 `FilideFont-VF.woff2`）。
+          5. **终端图标重叠 / 必须严格单格对齐**：换 **[FilideFont-NFM.zip]({base}/FilideFont-NFM.zip)**（`600/600` 单格图标）。
+          6. **旧软件 / 终端不支持可变字体（VF）**：下下面对应区域的**静态 ZIP**（NF 和 CJK 均为 `Light / Regular / Medium / SemiBold / Bold` 5 档直立字重）。
 
-          body = f"""## 下载导航（Download Guide）
+          ---
 
-          不知道下哪个？**写代码推荐先装基础版可变字体 `FilideFont-VF.ttf`**；如果需要内置 2:1 中日韩等宽字形，按地区选下面的 **CJK 轻量版**（体积小、加载快）或 **CJK 全集版**（覆盖更全）。
+          ## 各版本特性与字符集
 
-          ### 1. 基础版 · 可变字体（推荐）
-          包含 `wght`（300–700）× `slnt`（-10–0），默认在斜体区间启用手写斜体与字母连字。
+          所有压缩包均内置 **`LICENSE`（SIL OFL 1.1）**，并附带同名 `.sha256` 校验文件；所有版本均保留 Filide 基础版的编程连字（`calt` / `liga`）、`zero`、样式集（`ss01`–`ss04`）与字符变体（`cv01`–`cv10`、`cv30`–`cv49`）。
 
-          | 适用场景 | TTF（桌面安装） | WOFF2（网页嵌入） |
-          | :--- | :--- | :--- |
-          | **Filide Font VF** | [FilideFont-VF.ttf]({base}/FilideFont-VF.ttf) | [FilideFont-VF.woff2]({base}/FilideFont-VF.woff2) |
+          - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`。静态包包含 8 档（含 `LightItalic / Italic / BoldItalic`）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
+          - **NF 版（`FilideFont-NF`）**：在基础版上叠加 Nerd Fonts v3.5.1（`+10,594` 图标，跳过与原生符号重合的 30 个码位），采用 `1200/900` 双格大图标，适合编辑器与图标后带空格的终端。
+          - **NFM 版（`FilideFont-NFM`）**：在基础版上叠加 Nerd Fonts v3.5.1，严格 `600/600` 单格无溢出，适合紧凑状态栏与无空格终端（Release 仅提供基础版 5 档静态）。
+          - **SC 版（`FilideFont-SC`）**：基于 WenYuan Rounded SC，覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 5 档直立静态。
+          - **TC 版（`FilideFont-TC`）**：基于 Chiron GoRound TC，覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 5 档直立静态。
+          - **JP 版（`FilideFont-JP`）**：基于 Resource Han Rounded JP v0.990，覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；仅提供 5 档直立静态（`Light / Normal / Regular / Medium / Bold`）。
+          - **KR 版（`FilideFont-KR`）**：基于 Resource Han Rounded KR v0.990，覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；仅提供 5 档直立静态（`Light / Normal / Regular / Medium / Bold`）。
+          - **NF + CJK 版（`FilideFont-NF-{SC,TC,JP,KR}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
 
-          ### 2. 基础版 · 8 个静态字重
-          适合不支持可变字体的旧版软件或终端环境。
+          ---
 
-          | 字重 | TTF | WOFF2 |
-          | :--- | :--- | :--- |
-          | Light | [FilideFont-Light.ttf]({base}/FilideFont-Light.ttf) | [FilideFont-Light.woff2]({base}/FilideFont-Light.woff2) |
-          | Regular | [FilideFont-Regular.ttf]({base}/FilideFont-Regular.ttf) | [FilideFont-Regular.woff2]({base}/FilideFont-Regular.woff2) |
-          | Medium | [FilideFont-Medium.ttf]({base}/FilideFont-Medium.ttf) | [FilideFont-Medium.woff2]({base}/FilideFont-Medium.woff2) |
-          | SemiBold | [FilideFont-SemiBold.ttf]({base}/FilideFont-SemiBold.ttf) | [FilideFont-SemiBold.woff2]({base}/FilideFont-SemiBold.woff2) |
-          | Bold | [FilideFont-Bold.ttf]({base}/FilideFont-Bold.ttf) | [FilideFont-Bold.woff2]({base}/FilideFont-Bold.woff2) |
-          | LightItalic | [FilideFont-LightItalic.ttf]({base}/FilideFont-LightItalic.ttf) | [FilideFont-LightItalic.woff2]({base}/FilideFont-LightItalic.woff2) |
-          | Italic | [FilideFont-Italic.ttf]({base}/FilideFont-Italic.ttf) | [FilideFont-Italic.woff2]({base}/FilideFont-Italic.woff2) |
-          | BoldItalic | [FilideFont-BoldItalic.ttf]({base}/FilideFont-BoldItalic.ttf) | [FilideFont-BoldItalic.woff2]({base}/FilideFont-BoldItalic.woff2) |
+          ## 全部发布包（17 个 ZIP）
 
-          ### 3. CJK 2:1 等宽 · 轻量地区版（常用字符集）
-          严格对齐半角 `600` / 全角 `1200` 网格，保留 Filide 全部 `{base_cmap}` 字符与 `{gsub_feats}` 项 OpenType `GSUB` 特性。
-
-          | 地区版本 | 字符集 | TTF | WOFF2 |
+          ### 1. 可变字体 VF（6 个独立压缩包）
+          | 版本 | 发布包 | 包内文件（均含 `LICENSE`） | 校验 |
           | :--- | :--- | :--- | :--- |
-          | **Filide Font SC** | GB2312 | [FilideFontSC-Regular.ttf]({base}/FilideFontSC-Regular.ttf) | [FilideFontSC-Regular.woff2]({base}/FilideFontSC-Regular.woff2) |
-          | **Filide Font TC** | Big5 | [FilideFontTC-Regular.ttf]({base}/FilideFontTC-Regular.ttf) | [FilideFontTC-Regular.woff2]({base}/FilideFontTC-Regular.woff2) |
-          | **Filide Font JP** | 假名 + Shift_JIS | [FilideFontJP-Regular.ttf]({base}/FilideFontJP-Regular.ttf) | [FilideFontJP-Regular.woff2]({base}/FilideFontJP-Regular.woff2) |
-          | **Filide Font KR** | 谚文 + Jamo + KS X 1001 | [FilideFontKR-Regular.ttf]({base}/FilideFontKR-Regular.ttf) | [FilideFontKR-Regular.woff2]({base}/FilideFontKR-Regular.woff2) |
+          | **基础版 VF** | [FilideFont-VF.zip]({base}/FilideFont-VF.zip) | `FilideFont-VF.ttf` + `FilideFont-VF.woff2` | [.sha256]({base}/FilideFont-VF.zip.sha256) |
+          | **NF VF** | [FilideFontNF-VF.zip]({base}/FilideFontNF-VF.zip) | `FilideFontNF-VF.ttf` | [.sha256]({base}/FilideFontNF-VF.zip.sha256) |
+          | **SC VF** | [FilideFontSC-VF.zip]({base}/FilideFontSC-VF.zip) | `FilideFontSC-VF.ttf` | [.sha256]({base}/FilideFontSC-VF.zip.sha256) |
+          | **TC VF** | [FilideFontTC-VF.zip]({base}/FilideFontTC-VF.zip) | `FilideFontTC-VF.ttf` | [.sha256]({base}/FilideFontTC-VF.zip.sha256) |
+          | **NF + SC VF** | [FilideFontNF-SC-VF.zip]({base}/FilideFontNF-SC-VF.zip) | `FilideFontNF-SC-VF.ttf` | [.sha256]({base}/FilideFontNF-SC-VF.zip.sha256) |
+          | **NF + TC VF** | [FilideFontNF-TC-VF.zip]({base}/FilideFontNF-TC-VF.zip) | `FilideFontNF-TC-VF.ttf` | [.sha256]({base}/FilideFontNF-TC-VF.zip.sha256) |
 
-          ### 4. CJK 2:1 等宽 · 全集地区版（`U+4E00–U+9FFF` + 假名 + 谚文）
-          适合生僻字或多语混排需求。
-
-          | 地区版本 | 字符覆盖 | TTF | WOFF2 |
+          ### 2. 静态多字重 ZIP（11 个包，均含 `LICENSE`）
+          | 分组 | 发布包 | 内含字重 | 校验 |
           | :--- | :--- | :--- | :--- |
-          | **Filide Font CJK SC** | {cjk_sc_n} 字形（简体字形标准） | [FilideFontCJKSC-Regular.ttf]({base}/FilideFontCJKSC-Regular.ttf) | [FilideFontCJKSC-Regular.woff2]({base}/FilideFontCJKSC-Regular.woff2) |
-          | **Filide Font CJK TC** | {cjk_tc_n} 字形（繁体字形标准） | [FilideFontCJKTC-Regular.ttf]({base}/FilideFontCJKTC-Regular.ttf) | [FilideFontCJKTC-Regular.woff2]({base}/FilideFontCJKTC-Regular.woff2) |
-          | **Filide Font CJK JP** | {cjk_jp_n} 字形（日文字形标准） | [FilideFontCJKJP-Regular.ttf]({base}/FilideFontCJKJP-Regular.ttf) | [FilideFontCJKJP-Regular.woff2]({base}/FilideFontCJKJP-Regular.woff2) |
-          | **Filide Font CJK KR** | {cjk_kr_n} 字形（韩文字形标准） | [FilideFontCJKKR-Regular.ttf]({base}/FilideFontCJKKR-Regular.ttf) | [FilideFontCJKKR-Regular.woff2]({base}/FilideFontCJKKR-Regular.woff2) |
-
-          ### 5. Nerd Font 版（`+{nf_added:,}` 图标）
-          **默认选 `Filide Font NF`**（双格大图标，编辑器与带空格终端通用）；遇到终端图标重叠时换 **`Filide Font NFM`**（严格单格）。
-
-          | 版本 | 步宽 / 图标尺寸 | TTF | WOFF2 |
-          | :--- | :--- | :--- | :--- |
-          | **Filide Font NF** | `1200` / `900`（2:1 双格） | [FilideFontNF-Regular.ttf]({base}/FilideFontNF-Regular.ttf) | [FilideFontNF-Regular.woff2]({base}/FilideFontNF-Regular.woff2) |
-          | **Filide Font NFM** | `600` / `600`（1:1 单格） | [FilideFontNFM-Regular.ttf]({base}/FilideFontNFM-Regular.ttf) | [FilideFontNFM-Regular.woff2]({base}/FilideFontNFM-Regular.woff2) |
+          | 基础版 | [FilideFont.zip]({base}/FilideFont.zip) | 8 档静态（含斜体）+ WOFF2 | [.sha256]({base}/FilideFont.zip.sha256) |
+          | 基础版 | [FilideFont-NF.zip]({base}/FilideFont-NF.zip) | 5 档直立（`Light / Regular / Medium / SemiBold / Bold`） | [.sha256]({base}/FilideFont-NF.zip.sha256) |
+          | 基础版 | [FilideFont-NFM.zip]({base}/FilideFont-NFM.zip) | 5 档直立（`Light / Regular / Medium / SemiBold / Bold`） | [.sha256]({base}/FilideFont-NFM.zip.sha256) |
+          | CJK | [FilideFont-SC.zip]({base}/FilideFont-SC.zip) | 5 档直立（GB2312） | [.sha256]({base}/FilideFont-SC.zip.sha256) |
+          | CJK | [FilideFont-TC.zip]({base}/FilideFont-TC.zip) | 5 档直立（Big5） | [.sha256]({base}/FilideFont-TC.zip.sha256) |
+          | CJK | [FilideFont-JP.zip]({base}/FilideFont-JP.zip) | 5 档直立（假名 + Shift_JIS，无 VF） | [.sha256]({base}/FilideFont-JP.zip.sha256) |
+          | CJK | [FilideFont-KR.zip]({base}/FilideFont-KR.zip) | 5 档直立（谚文 + Jamo + KS X 1001，无 VF） | [.sha256]({base}/FilideFont-KR.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-SC.zip]({base}/FilideFont-NF-SC.zip) | 5 档直立（SC + NF 双格） | [.sha256]({base}/FilideFont-NF-SC.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-TC.zip]({base}/FilideFont-NF-TC.zip) | 5 档直立（TC + NF 双格） | [.sha256]({base}/FilideFont-NF-TC.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-JP.zip]({base}/FilideFont-NF-JP.zip) | 5 档直立（JP + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-JP.zip.sha256) |
+          | NF + CJK | [FilideFont-NF-KR.zip]({base}/FilideFont-NF-KR.zip) | 5 档直立（KR + NF 双格，无 VF） | [.sha256]({base}/FilideFont-NF-KR.zip.sha256) |
 
           ---
 
           ## 许可证
           本项目与所有随附字体衍生版均按 [SIL Open Font License 1.1]({base}/LICENSE) 授权分发。
-          """
+          """).lstrip()
 
           Path("/tmp/release-body.md").write_text(body, encoding="utf-8")
-          print(f"Generated /tmp/release-body.md ({base_cmap} base chars, {gsub_feats} GSUB, CJK={cjk_sc_n}/{cjk_tc_n}/{cjk_jp_n}/{cjk_kr_n})")
+          print("Generated /tmp/release-body.md")
           PYEOF
 
       - name: Publish GitHub Release
@@ -158,29 +313,4 @@ jobs:
         with:
           body_path: /tmp/release-body.md
           generate_release_notes: true
-          files: |
-            LICENSE
-            dist/FilideFont-VF.ttf
-            dist/FilideFont-VF.woff2
-            dist/weights/ttf/*.ttf
-            dist/weights/woff2/*.woff2
-            dist/sc/FilideFontSC-Regular.ttf
-            dist/sc/FilideFontSC-Regular.woff2
-            dist/tc/FilideFontTC-Regular.ttf
-            dist/tc/FilideFontTC-Regular.woff2
-            dist/jp/FilideFontJP-Regular.ttf
-            dist/jp/FilideFontJP-Regular.woff2
-            dist/kr/FilideFontKR-Regular.ttf
-            dist/kr/FilideFontKR-Regular.woff2
-            dist/cjk-sc/FilideFontCJKSC-Regular.ttf
-            dist/cjk-sc/FilideFontCJKSC-Regular.woff2
-            dist/cjk-tc/FilideFontCJKTC-Regular.ttf
-            dist/cjk-tc/FilideFontCJKTC-Regular.woff2
-            dist/cjk-jp/FilideFontCJKJP-Regular.ttf
-            dist/cjk-jp/FilideFontCJKJP-Regular.woff2
-            dist/cjk-kr/FilideFontCJKKR-Regular.ttf
-            dist/cjk-kr/FilideFontCJKKR-Regular.woff2
-            dist/nf/FilideFontNF-Regular.ttf
-            dist/nf/FilideFontNF-Regular.woff2
-            dist/nfm/FilideFontNFM-Regular.ttf
-            dist/nfm/FilideFontNFM-Regular.woff2
+          files: release-assets/*

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Standalone builder for Filide Font NF / NFM (Nerd Fonts v3.5.1 editions).
 
-Two intentionally clean variants built with fontTools (zero FontForge rewrite,
-100% preserving Filide's 1,010 glyphs and 37 OpenType GSUB features):
+Supports both static TTFs and variable fonts (VF) as base inputs, preserving all
+existing Filide glyphs, CJK glyphs, OpenType GSUB features, and gvar deltas.
 
   - nf  (Filide Font NF):  advance = 1200 (2:1 dual-cell), icon = 900 (150 padding/side)
                            Best for editors/GUIs and modern terminals with a space after icons.
@@ -72,9 +72,14 @@ def build_variant(
     symbols_ttf_path: Path = DEFAULT_SYMBOLS_TTF,
     out_ttf_path: Path | None = None,
     make_woff2: bool = True,
+    family: str | None = None,
+    subfamily: str = "Regular",
+    ps_name: str | None = None,
 ) -> Path:
     cfg = VARIANTS[variant]
     dst_path = out_ttf_path or cfg["out"]
+    out_family = family or cfg["family"]
+    out_ps_name = ps_name or cfg["ps_name"]
 
     if not base_ttf_path.exists():
         raise FileNotFoundError(
@@ -85,6 +90,13 @@ def build_variant(
 
     base = TTFont(base_ttf_path)
     nf = TTFont(symbols_ttf_path)
+
+    # Decompile gvar on variable fonts before adding glyphs so gvar.glyphCount
+    # stays synchronized with GlyphOrder upon save.
+    has_gvar = "gvar" in base
+    gvar = base["gvar"] if has_gvar else None
+    if has_gvar:
+        _ = gvar.variations
 
     f_cm = dict(base.getBestCmap())
     nf_cm = nf.getBestCmap()
@@ -128,6 +140,8 @@ def build_variant(
         base_glyf[dst_gn] = g
         lsb = g.xMin if g.numberOfContours != 0 else 0
         base_hmtx[dst_gn] = (advance, lsb)
+        if has_gvar:
+            gvar.variations[dst_gn] = []
         glyph_order.append(dst_gn)
         used_names.add(dst_gn)
         for tbl in base["cmap"].tables:
@@ -139,7 +153,7 @@ def build_variant(
 
     base.setGlyphOrder(glyph_order)
     base["maxp"].numGlyphs = len(glyph_order)
-    rename_font(base, cfg["family"], "Regular", cfg["ps_name"])
+    rename_font(base, out_family, subfamily, out_ps_name)
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     base.save(dst_path)
@@ -149,8 +163,10 @@ def build_variant(
     gsub_feats = sorted(
         {fr.FeatureTag for fr in check["GSUB"].table.FeatureList.FeatureRecord}
     )
+    rel_dst = dst_path.relative_to(ROOT) if dst_path.is_relative_to(ROOT) else dst_path
+    vf_tag = " [VF]" if has_gvar else ""
     print(
-        f"[{variant}] Saved {dst_path.relative_to(ROOT)} "
+        f"[{variant}]{vf_tag} Saved {rel_dst} "
         f"({dst_path.stat().st_size / (1024 * 1024):.2f} MB): "
         f"+{added:,} icons (skipped {skipped} overlaps), "
         f"total glyphs={len(check.getGlyphOrder()):,}, "
@@ -164,8 +180,9 @@ def build_variant(
         w2_font = TTFont(dst_path)
         w2_font.flavor = "woff2"
         w2_font.save(w2_path)
+        rel_w2 = w2_path.relative_to(ROOT) if w2_path.is_relative_to(ROOT) else w2_path
         print(
-            f"[{variant}] Saved {w2_path.relative_to(ROOT)} "
+            f"[{variant}] Saved {rel_w2} "
             f"({w2_path.stat().st_size / (1024 * 1024):.2f} MB)"
         )
 
@@ -185,12 +202,15 @@ def main() -> None:
     parser.add_argument("--base", type=Path, default=DEFAULT_BASE_TTF)
     parser.add_argument("--symbols", type=Path, default=DEFAULT_SYMBOLS_TTF)
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--family", type=str, default=None)
+    parser.add_argument("--subfamily", type=str, default="Regular")
+    parser.add_argument("--ps-name", type=str, default=None)
     parser.add_argument("--no-woff2", action="store_true")
     args = parser.parse_args()
 
     targets = ["nf", "nfm"] if args.variant == "all" else [args.variant]
-    if args.out is not None and len(targets) > 1:
-        raise ValueError("--out can only be used with a single --variant")
+    if (args.out is not None or args.family is not None or args.ps_name is not None) and len(targets) > 1:
+        raise ValueError("--out / --family / --ps-name can only be used with a single --variant")
 
     for v in targets:
         build_variant(
@@ -199,6 +219,9 @@ def main() -> None:
             symbols_ttf_path=args.symbols,
             out_ttf_path=args.out,
             make_woff2=not args.no_woff2,
+            family=args.family,
+            subfamily=args.subfamily,
+            ps_name=args.ps_name,
         )
 
 
