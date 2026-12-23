@@ -248,7 +248,7 @@ jobs:
           最省心的方式：**先选最全的可变字体（VF）包**，不需要什么再往下减：
 
           1. **全都要（推荐首选）**：下 **[FilideFontNF-SC-VF.zip]({base}/FilideFontNF-SC-VF.zip)** 或 **[FilideFontNF-TC-VF.zip]({base}/FilideFontNF-TC-VF.zip)**（写代码 + 2:1 中文字形 + Nerd Font 图标 + 连续字重调节一次到位）。
-          2. **不要 Nerd Font 图标**：减成纯地区 VF —— [FilideFontSC-VF.zip]({base}/FilideFontSC-VF.zip) / [FilideFontTC-VF.zip]({base}/FilideFontTC-VF.zip)（`JP` / `KR` 上游无原生 VF，直接下对应的静态 ZIP）。
+          2. **不要 Nerd Font 图标**：减成纯地区 VF —— [FilideFontSC-VF.zip]({base}/FilideFontSC-VF.zip) / [FilideFontTC-VF.zip]({base}/FilideFontTC-VF.zip)（`JP` / `KR` 暂无 VF，直接下对应的静态 ZIP）。
           3. **不要 CJK 中日韩字形**：减成 **[FilideFontNF-VF.zip]({base}/FilideFontNF-VF.zip)**。
           4. **既不要 NF 也不要 CJK**：减成纯基础版 **[FilideFont-VF.zip]({base}/FilideFont-VF.zip)**（内含 `FilideFont-VF.ttf` 与网页端 `FilideFont-VF.woff2`）。
           5. **终端图标重叠 / 必须严格单格对齐**：换 **[FilideFont-NFM.zip]({base}/FilideFont-NFM.zip)**（`600/600` 单格图标）。
@@ -263,10 +263,10 @@ jobs:
           - **基础版（`FilideFont`）**：Basic Latin、Latin-1 Supplement、制表符（Box Drawing）、块元素（Block Elements）、盲文（Braille）、全角 ASCII 及常用 CJK 标点；半角 `600` / 全角 `1200`。静态包包含 8 档（含 `LightItalic / Italic / BoldItalic`）及 WOFF2；VF 支持 `wght 300–700` × `slnt -10–0`。
           - **NF 版（`FilideFont-NF`）**：在基础版上叠加 Nerd Fonts v3.5.1（`+10,594` 图标，跳过与原生符号重合的 30 个码位），采用 `1200/900` 双格大图标，适合编辑器与图标后带空格的终端。
           - **NFM 版（`FilideFont-NFM`）**：在基础版上叠加 Nerd Fonts v3.5.1，严格 `600/600` 单格无溢出，适合紧凑状态栏与无空格终端（Release 仅提供基础版 5 档静态）。
-          - **SC 版（`FilideFont-SC`）**：基于 WenYuan Rounded SC，覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 5 档直立静态。
-          - **TC 版（`FilideFont-TC`）**：基于 Chiron GoRound TC，覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 5 档直立静态。
-          - **JP 版（`FilideFont-JP`）**：基于 Resource Han Rounded JP v0.990，覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；仅提供 5 档直立静态（`Light / Normal / Regular / Medium / Bold`）。
-          - **KR 版（`FilideFont-KR`）**：基于 Resource Han Rounded KR v0.990，覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；仅提供 5 档直立静态（`Light / Normal / Regular / Medium / Bold`）。
+          - **SC 版（`FilideFont-SC`）**：覆盖 GB2312 一二级简体汉字（6,763 字），2:1 等宽对齐；提供 VF（`slnt=-10` 时拉丁倾斜、汉字直立）与 5 档直立静态。
+          - **TC 版（`FilideFont-TC`）**：覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 5 档直立静态。
+          - **JP 版（`FilideFont-JP`）**：覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
+          - **KR 版（`FilideFont-KR`）**：覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
           - **NF + CJK 版（`FilideFont-NF-{SC,TC,JP,KR}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
 
           ---

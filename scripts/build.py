@@ -208,14 +208,14 @@ def _parse_args() -> argparse.Namespace:
         "--region",
         type=str,
         default=None,
-        help="Lightweight regional CJK edition: sc, tc, jp, kr (case-insensitive).",
+        help="Lightweight regional CJK edition: sc, tc, jp, kr, or all (case-insensitive).",
     )
     ap.add_argument(
         "--cjk",
         nargs="?",
         const="__bare__",
         default=None,
-        help="Full CJK edition (U+4E00-U+9FFF + Kana + Hangul), optionally with region (e.g. --cjk SC).",
+        help="Full CJK edition (U+4E00-U+9FFF + Kana + Hangul), optionally with region or all (e.g. --cjk SC, --cjk all).",
     )
     ap.add_argument("--nf", action="store_true", help="Overlay Nerd Fonts v3.5.1 dual-cell icons (1200/900).")
     ap.add_argument("--nfm", action="store_true", help="Overlay Nerd Fonts v3.5.1 single-cell icons (600/600).")
@@ -227,6 +227,11 @@ def _parse_args() -> argparse.Namespace:
     )
     ap.add_argument("--vf", action="store_true", help="Also build Variable Font (base, NF, SC/TC, CJK-SC/TC).")
     ap.add_argument("--skip-base", action="store_true", help="Skip rebuilding base font if dist/ outputs exist.")
+    ap.add_argument(
+        "--all",
+        action="store_true",
+        help="Build complete Release matrix (base, NF/NFM, SC/TC/JP/KR 5-tier + SC/TC VF, NF-CJK) and package 17 ZIPs.",
+    )
     ap.add_argument("--no-woff2", action="store_true", help="Skip WOFF2 export for CJK/NF variants.")
     return ap.parse_args()
 
@@ -239,9 +244,96 @@ def _run_extended_build(args: argparse.Namespace) -> None:
     from build_cjk import VARIANTS as CJK_VARIANTS, build_variant as build_cjk_variant, build_variant_vf, parse_weights
     from build_nf import build_variant as build_nf_variant
 
-    # Resolve CJK variant (region only -> lightweight; --cjk [region] -> full CJK)
+    if args.all:
+        from package_release import build_group_specs, _pack_zip
+        base_needed = not (args.skip_base and (DIST / "FilideFont-Regular.ttf").exists() and (DIST / "FilideFont-VF.ttf").exists())
+        if base_needed:
+            main()
+        else:
+            print("[build] Reusing existing base outputs in dist/ (--skip-base).")
+
+        five_tier = ["Light", "Regular", "Medium", "SemiBold", "Bold"]
+        make_woff2 = not args.no_woff2
+
+        # Base NF (VF + 5 static) & NFM (5 static)
+        build_nf_variant(
+            variant="nf",
+            base_ttf_path=DIST / "FilideFont-VF.ttf",
+            out_ttf_path=DIST / "nf" / "FilideFontNF-VF.ttf",
+            make_woff2=make_woff2,
+            family="Filide Font NF VF",
+            subfamily="Regular",
+            ps_name="FilideFontNFVF-Regular",
+        )
+        for w in five_tier:
+            build_nf_variant(
+                variant="nf",
+                base_ttf_path=DIST / "weights" / "ttf" / f"FilideFont-{w}.ttf",
+                out_ttf_path=DIST / "nf" / f"FilideFontNF-{w}.ttf",
+                make_woff2=make_woff2,
+                family="Filide Font NF",
+                subfamily=w,
+                ps_name=f"FilideFontNF-{w}",
+            )
+            build_nf_variant(
+                variant="nfm",
+                base_ttf_path=DIST / "weights" / "ttf" / f"FilideFont-{w}.ttf",
+                out_ttf_path=DIST / "nfm" / f"FilideFontNFM-{w}.ttf",
+                make_woff2=make_woff2,
+                family="Filide Font NFM",
+                subfamily=w,
+                ps_name=f"FilideFontNFM-{w}",
+            )
+
+        # All 4 regional CJK editions (5 static + SC/TC VF) + NF overlay
+        for loc in ("sc", "tc", "jp", "kr"):
+            cfg = CJK_VARIANTS[loc]
+            upper = loc.upper()
+            cached_vf = None
+            if cfg.get("supports_vf"):
+                from fontTools.ttLib import TTFont
+                from build_cjk import collect_target_codepoints, get_subsetted_vf_cache, resolve_base_ttf
+                vf_src = cfg["source"]
+                if vf_src.exists() and "fvar" in TTFont(str(vf_src)):
+                    base_cmap = TTFont(str(resolve_base_ttf("Regular"))).getBestCmap()
+                    target_cps = collect_target_codepoints(cfg["default_charset"])
+                    cached_vf, _ = get_subsetted_vf_cache(loc, vf_src, base_cmap, target_cps, cfg["default_charset"])
+            for w in five_tier:
+                cjk_ttf = build_cjk_variant(
+                    variant=loc,
+                    weight=w,
+                    make_woff2=make_woff2,
+                    cached_vf_path=cached_vf,
+                )
+                build_nf_variant(
+                    variant="nf",
+                    base_ttf_path=cjk_ttf,
+                    out_ttf_path=DIST / f"nf-{loc}" / f"FilideFontNF-{upper}-{w}.ttf",
+                    make_woff2=make_woff2,
+                    family=f"Filide Font NF {upper}",
+                    subfamily=w,
+                    ps_name=f"FilideFontNF{upper}-{w}",
+                )
+            if cfg.get("supports_vf"):
+                cjk_vf = build_variant_vf(variant=loc, make_woff2=make_woff2)
+                build_nf_variant(
+                    variant="nf",
+                    base_ttf_path=cjk_vf,
+                    out_ttf_path=DIST / f"nf-{loc}" / f"FilideFontNF-{upper}-VF.ttf",
+                    make_woff2=make_woff2,
+                    family=f"Filide Font NF {upper} VF",
+                    subfamily="Regular",
+                    ps_name=f"FilideFontNF{upper}VF-Regular",
+                )
+
+        # Package all 17 Release ZIPs + .sha256
+        for zip_name, files in build_group_specs("all"):
+            _pack_zip(zip_name, files)
+        return
+
+    # Resolve CJK variants (region only -> lightweight; --cjk [region|all] -> full CJK)
     region = args.region.lower() if args.region else None
-    cjk_variant = None
+    cjk_variants: list[str] = []
     if args.cjk is not None:
         if args.cjk != "__bare__":
             cjk_loc = args.cjk.lower()
@@ -250,13 +342,19 @@ def _run_extended_build(args: argparse.Namespace) -> None:
         else:
             cjk_loc = "sc"
             print("[build] --cjk specified without region; defaulting to 'sc' (full CJK).")
-        if cjk_loc not in ("sc", "tc", "jp", "kr"):
-            raise SystemExit(f"Unsupported CJK region: {cjk_loc} (expected sc, tc, jp, kr)")
-        cjk_variant = f"cjk-{cjk_loc}"
+        if cjk_loc == "all":
+            cjk_variants = ["cjk-sc", "cjk-tc", "cjk-jp", "cjk-kr"]
+        elif cjk_loc in ("sc", "tc", "jp", "kr"):
+            cjk_variants = [f"cjk-{cjk_loc}"]
+        else:
+            raise SystemExit(f"Unsupported CJK region: {cjk_loc} (expected sc, tc, jp, kr, or all)")
     elif region is not None:
-        if region not in ("sc", "tc", "jp", "kr"):
-            raise SystemExit(f"Unsupported region: {region} (expected sc, tc, jp, kr)")
-        cjk_variant = region
+        if region == "all":
+            cjk_variants = ["sc", "tc", "jp", "kr"]
+        elif region in ("sc", "tc", "jp", "kr"):
+            cjk_variants = [region]
+        else:
+            raise SystemExit(f"Unsupported region: {region} (expected sc, tc, jp, kr, or all)")
 
     # Resolve weights list
     if args.weights is not None:
@@ -276,11 +374,11 @@ def _run_extended_build(args: argparse.Namespace) -> None:
     else:
         print("[build] Reusing existing base outputs in dist/ (--skip-base).")
 
-    if cjk_variant is None and nf_kind is None:
+    if not cjk_variants and nf_kind is None:
         return
 
     # 1. Pure NF / NFM (no CJK)
-    if cjk_variant is None and nf_kind is not None:
+    if not cjk_variants and nf_kind is not None:
         tag = nf_kind.upper()
         for w in weights:
             src_ttf = DIST / "weights" / "ttf" / f"FilideFont-{w}.ttf"
@@ -306,63 +404,63 @@ def _run_extended_build(args: argparse.Namespace) -> None:
             )
         return
 
-    # 2. CJK / regional (with optional NF / NFM overlay)
-    assert cjk_variant is not None
-    cfg = CJK_VARIANTS[cjk_variant]
-    loc_tag = cjk_variant.upper().replace("-", "")  # e.g. SC, CJKSC
-    loc_dir = cjk_variant
-    nf_prefix = nf_kind.upper() if nf_kind else ""
-    nf_label = cjk_variant.upper()  # e.g. SC, CJK-SC
+    # 2. CJK / regional (one or all four locales, with optional NF / NFM overlay)
+    for cjk_variant in cjk_variants:
+        cfg = CJK_VARIANTS[cjk_variant]
+        loc_tag = cjk_variant.upper().replace("-", "")  # e.g. SC, CJKSC
+        loc_dir = cjk_variant
+        nf_prefix = nf_kind.upper() if nf_kind else ""
+        nf_label = cjk_variant.upper()  # e.g. SC, CJK-SC
 
-    # Cache VF subset once when building multiple weights and/or VF
-    cached_vf = None
-    if cfg.get("supports_vf") and (args.vf or len(weights) > 1):
-        from fontTools.ttLib import TTFont
-        from build_cjk import collect_target_codepoints, get_subsetted_vf_cache, resolve_base_ttf
-        vf_src = cfg["source"]
-        if vf_src.exists() and "fvar" in TTFont(str(vf_src)):
-            base_cmap = TTFont(str(resolve_base_ttf("Regular"))).getBestCmap()
-            target_cps = collect_target_codepoints(cfg["default_charset"])
-            cached_vf, _ = get_subsetted_vf_cache(cjk_variant, vf_src, base_cmap, target_cps, cfg["default_charset"])
+        # Cache VF subset once when building multiple weights and/or VF
+        cached_vf = None
+        if cfg.get("supports_vf") and (args.vf or len(weights) > 1):
+            from fontTools.ttLib import TTFont
+            from build_cjk import collect_target_codepoints, get_subsetted_vf_cache, resolve_base_ttf
+            vf_src = cfg["source"]
+            if vf_src.exists() and "fvar" in TTFont(str(vf_src)):
+                base_cmap = TTFont(str(resolve_base_ttf("Regular"))).getBestCmap()
+                target_cps = collect_target_codepoints(cfg["default_charset"])
+                cached_vf, _ = get_subsetted_vf_cache(cjk_variant, vf_src, base_cmap, target_cps, cfg["default_charset"])
 
-    for w in weights:
-        cjk_ttf = build_cjk_variant(
-            variant=cjk_variant,
-            weight=w,
-            make_woff2=make_woff2 and nf_kind is None,
-            cached_vf_path=cached_vf,
-        )
-        if nf_kind is not None:
-            out_ttf = DIST / f"{nf_kind}-{loc_dir}" / f"FilideFont{nf_prefix}-{nf_label}-{w}.ttf"
-            build_nf_variant(
-                variant=nf_kind,
-                base_ttf_path=cjk_ttf,
-                out_ttf_path=out_ttf,
-                make_woff2=make_woff2,
-                family=f"Filide Font {nf_prefix} {nf_label.replace('-', ' ')}",
-                subfamily=w,
-                ps_name=f"FilideFont{nf_prefix}{loc_tag}-{w}",
-            )
-
-    if args.vf:
-        if cfg.get("supports_vf"):
-            cjk_vf = build_variant_vf(
+        for w in weights:
+            cjk_ttf = build_cjk_variant(
                 variant=cjk_variant,
+                weight=w,
                 make_woff2=make_woff2 and nf_kind is None,
+                cached_vf_path=cached_vf,
             )
             if nf_kind is not None:
-                out_vf = DIST / f"{nf_kind}-{loc_dir}" / f"FilideFont{nf_prefix}-{nf_label}-VF.ttf"
+                out_ttf = DIST / f"{nf_kind}-{loc_dir}" / f"FilideFont{nf_prefix}-{nf_label}-{w}.ttf"
                 build_nf_variant(
                     variant=nf_kind,
-                    base_ttf_path=cjk_vf,
-                    out_ttf_path=out_vf,
+                    base_ttf_path=cjk_ttf,
+                    out_ttf_path=out_ttf,
                     make_woff2=make_woff2,
-                    family=f"Filide Font {nf_prefix} {nf_label.replace('-', ' ')} VF",
-                    subfamily="Regular",
-                    ps_name=f"FilideFont{nf_prefix}{loc_tag}VF-Regular",
+                    family=f"Filide Font {nf_prefix} {nf_label.replace('-', ' ')}",
+                    subfamily=w,
+                    ps_name=f"FilideFont{nf_prefix}{loc_tag}-{w}",
                 )
-        else:
-            print(f"[build] VF skipped for {cjk_variant} (upstream {cfg['source_label']} has no native VF).")
+
+        if args.vf:
+            if cfg.get("supports_vf"):
+                cjk_vf = build_variant_vf(
+                    variant=cjk_variant,
+                    make_woff2=make_woff2 and nf_kind is None,
+                )
+                if nf_kind is not None:
+                    out_vf = DIST / f"{nf_kind}-{loc_dir}" / f"FilideFont{nf_prefix}-{nf_label}-VF.ttf"
+                    build_nf_variant(
+                        variant=nf_kind,
+                        base_ttf_path=cjk_vf,
+                        out_ttf_path=out_vf,
+                        make_woff2=make_woff2,
+                        family=f"Filide Font {nf_prefix} {nf_label.replace('-', ' ')} VF",
+                        subfamily="Regular",
+                        ps_name=f"FilideFont{nf_prefix}{loc_tag}VF-Regular",
+                    )
+            else:
+                print(f"[build] VF skipped for {cjk_variant} (upstream {cfg['source_label']} has no native VF).")
 
 
 if __name__ == "__main__":
@@ -374,6 +472,7 @@ if __name__ == "__main__":
         cli_args.nfm,
         cli_args.weights is not None,
         cli_args.vf,
+        cli_args.all,
         cli_args.skip_base,
     ])
     if has_extended:
