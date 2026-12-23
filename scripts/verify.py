@@ -129,6 +129,7 @@ def main():
     else:
         gdata = json.loads(gjson_path.read_text(encoding="utf-8"))
         for block_name, start, end in [
+            ("Latin Extended-A", 0x0100, 0x0180),
             ("Box Drawing", 0x2500, 0x2580),
             ("Block Elements", 0x2580, 0x25A0),
             ("Braille Patterns", 0x2800, 0x2900),
@@ -157,6 +158,9 @@ def main():
             missing_meta = [ch for ch, v in sg.items() if v.get("code") is None or not v.get("hex")]
             if missing_meta:
                 fail(errors, f"Specimen GLYPHS missing code/hex: {len(missing_meta)}")
+            bad_w = [f"U+{ord(ch):04X}={v.get('w')}" for ch, v in sg.items() if v.get("w") not in (None, 12, 24)]
+            if bad_w:
+                fail(errors, f"Specimen GLYPHS invalid w ({len(bad_w)}): {bad_w[:10]}")
             drifted = [
                 ch for ch in gdata
                 if ch in sg and (sg[ch].get("d") != gdata[ch].get("d") or sg[ch].get("fills") != gdata[ch].get("fills"))

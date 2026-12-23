@@ -88,7 +88,7 @@ def sync_specimen(update_fonts: bool = True) -> None:
                 **entry,
                 "code": cp,
                 "hex": f"U+{cp:04X}",
-                "w": 2 if _is_fullwidth(cp) else 1,
+                "w": 24 if _is_fullwidth(cp) else 12,
             }
             added += 1
     removed = len(set(sg) - set(new_sg))

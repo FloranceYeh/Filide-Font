@@ -32,6 +32,28 @@ def _accent(kind, cx, top_y):
         return [carc(cx, (y_bot + y_top) / 2.0, 1.0, 0, 360, 14)]
     if kind == "cedilla":
         return [[(cx, BASELINE_Y + 0.6), (cx + 0.6, BASELINE_Y + 1.8), (cx - 0.4, BASELINE_Y + 2.8)]]
+    if kind == "macron":
+        ym = (y_bot + y_top) / 2.0
+        return [[(cx - 2.0, ym), (cx + 2.0, ym)]]
+    if kind == "breve":
+        return [[(cx - 1.8, y_top), (cx - 0.9, y_bot), (cx + 0.9, y_bot), (cx + 1.8, y_top)]]
+    if kind == "dot":
+        ym = (y_bot + y_top) / 2.0 + 0.1
+        return [[(cx, ym), (cx, ym + 0.01)]]
+    if kind == "caron":
+        return [[(cx - 1.6, y_top), (cx, y_bot), (cx + 1.6, y_top)]]
+    if kind == "dblacute":
+        return [
+            [(cx - 1.9, y_bot), (cx - 0.5, y_top)],
+            [(cx + 1.1, y_bot), (cx + 2.5, y_top)],
+        ]
+    if kind == "ogonek":
+        return [[(cx + 0.8, BASELINE_Y), (cx + 0.2, BASELINE_Y + 1.8), (cx + 1.4, BASELINE_Y + 2.6)]]
+    if kind == "comma_below":
+        return [[(cx + 0.2, BASELINE_Y + 0.9), (cx - 0.4, BASELINE_Y + 2.5)]]
+    if kind == "caron_alt":
+        # Compact right-side apostrophe caron for ď, ľ, Ľ, ť
+        return [[(cx + 2.2, CAP_TOP + 0.2), (cx + 1.5, CAP_TOP + 2.0)]]
     return []
 
 
@@ -174,6 +196,181 @@ def build(base_glyphs):
         [(6.0, 13.1), (10.4, 13.1)] + carc(8.2, 12.2, 2.2, 0, -180, 14) + carc(8.2, 14.8, 2.2, 180, 38, 14),
     ]
 
-    # Slightly nudge shifted marks check
-    _ = shift_pl
+    # ------------------------------------------------------------------
+    # Latin Extended-A (U+0100..U+017F): complete remaining 123 glyphs
+    # ------------------------------------------------------------------
+    ext_a_specs = [
+        # A/a
+        ("Ā", "A", "macron", C), ("ā", "a", "macron", X),
+        ("Ă", "A", "breve", C),  ("ă", "a", "breve", X),
+        ("Ą", "A", "ogonek", C), ("ą", "a", "ogonek", X),
+        # C/c
+        ("Ć", "C", "acute", C),  ("ć", "c", "acute", X),
+        ("Ĉ", "C", "circ", C),   ("ĉ", "c", "circ", X),
+        ("Ċ", "C", "dot", C),    ("ċ", "c", "dot", X),
+        ("Č", "C", "caron", C),  ("č", "c", "caron", X),
+        # D/d
+        ("Ď", "D", "caron", C),
+        # E/e
+        ("Ē", "E", "macron", C), ("ē", "e", "macron", X),
+        ("Ĕ", "E", "breve", C),  ("ĕ", "e", "breve", X),
+        ("Ė", "E", "dot", C),    ("ė", "e", "dot", X),
+        ("Ę", "E", "ogonek", C), ("ę", "e", "ogonek", X),
+        ("Ě", "E", "caron", C),  ("ě", "e", "caron", X),
+        # G/g
+        ("Ĝ", "G", "circ", C),   ("ĝ", "g", "circ", X),
+        ("Ğ", "G", "breve", C),  ("ğ", "g", "breve", X),
+        ("Ġ", "G", "dot", C),    ("ġ", "g", "dot", X),
+        ("Ģ", "G", "cedilla", C), ("ģ", "g", "dot", X),
+        # H/h
+        ("Ĥ", "H", "circ", C),   ("ĥ", "h", "circ", C),
+        # I/i
+        ("Ĩ", "I", "tilde", C),  ("ĩ", "i", "tilde", X),
+        ("Ī", "I", "macron", C), ("ī", "i", "macron", X),
+        ("Ĭ", "I", "breve", C),  ("ĭ", "i", "breve", X),
+        ("Į", "I", "ogonek", C), ("į", "i", "ogonek", X),
+        ("İ", "I", "dot", C),
+        # J/j
+        ("Ĵ", "J", "circ", C),   ("ĵ", "j", "circ", X),
+        # K/k
+        ("Ķ", "K", "comma_below", C), ("ķ", "k", "comma_below", X),
+        # L/l
+        ("Ĺ", "L", "acute", C),  ("ĺ", "l", "acute", C),
+        ("Ļ", "L", "comma_below", C), ("ļ", "l", "comma_below", X),
+        # N/n
+        ("Ń", "N", "acute", C),  ("ń", "n", "acute", X),
+        ("Ņ", "N", "comma_below", C), ("ņ", "n", "comma_below", X),
+        ("Ň", "N", "caron", C),  ("ň", "n", "caron", X),
+        # O/o
+        ("Ō", "O", "macron", C), ("ō", "o", "macron", X),
+        ("Ŏ", "O", "breve", C),  ("ŏ", "o", "breve", X),
+        ("Ő", "O", "dblacute", C), ("ő", "o", "dblacute", X),
+        # R/r
+        ("Ŕ", "R", "acute", C),  ("ŕ", "r", "acute", X),
+        ("Ŗ", "R", "comma_below", C), ("ŗ", "r", "comma_below", X),
+        ("Ř", "R", "caron", C),  ("ř", "r", "caron", X),
+        # S/s
+        ("Ś", "S", "acute", C),  ("ś", "s", "acute", X),
+        ("Ŝ", "S", "circ", C),   ("ŝ", "s", "circ", X),
+        ("Ş", "S", "cedilla", C), ("ş", "s", "cedilla", X),
+        ("Š", "S", "caron", C),  ("š", "s", "caron", X),
+        # T/t
+        ("Ţ", "T", "cedilla", C), ("ţ", "t", "cedilla", X),
+        ("Ť", "T", "caron", C),
+        # U/u
+        ("Ũ", "U", "tilde", C),  ("ũ", "u", "tilde", X),
+        ("Ū", "U", "macron", C), ("ū", "u", "macron", X),
+        ("Ŭ", "U", "breve", C),  ("ŭ", "u", "breve", X),
+        ("Ů", "U", "ring", C),   ("ů", "u", "ring", X),
+        ("Ű", "U", "dblacute", C), ("ű", "u", "dblacute", X),
+        ("Ų", "U", "ogonek", C), ("ų", "u", "ogonek", X),
+        # W/w, Y/y, Z/z
+        ("Ŵ", "W", "circ", C),   ("ŵ", "w", "circ", X),
+        ("Ŷ", "Y", "circ", C),   ("ŷ", "y", "circ", X),
+        ("Ź", "Z", "acute", C),  ("ź", "z", "acute", X),
+        ("Ż", "Z", "dot", C),    ("ż", "z", "dot", X),
+        ("Ž", "Z", "caron", C),  ("ž", "z", "caron", X),
+    ]
+
+    # Per-character accent X overrides so marks center on stems / legs
+    target_acx = {
+        "ĥ": 3.0,
+        "Ĺ": 3.8,
+        "ĺ": 4.6,
+        "Ą": 8.8,
+        "ą": 8.5,
+        "Ę": 8.6,
+        "ę": 6.6,
+        "Į": 5.2,
+        "į": 3.8,
+        "Ų": 5.2,
+        "ų": 8.4,
+    }
+
+    for target, base, kind, top_y in ext_a_specs:
+        if target in g:
+            continue
+        if target == "ĵ":
+            pls = [pl for pl in base_glyphs["j"] if len(pl) > 2 or math.hypot(pl[0][0] - pl[-1][0], pl[0][1] - pl[-1][1]) >= 0.05]
+        elif target == "į":
+            # Retain the dot on lowercase i with ogonek below
+            pls = [list(pl) for pl in base_glyphs["i"]]
+        else:
+            pls = _base_no_dot(base_glyphs, base)
+        acx = target_acx.get(target, accent_cx.get(base, cx))
+        if target == "ģ":
+            # Turned comma above g
+            g[target] = [list(pl) for pl in base_glyphs["g"]] + [[(cx + 0.2, X - 1.5), (cx - 0.3, X - 3.0)]]
+        elif target == "İ":
+            g[target] = [list(pl) for pl in base_glyphs["I"]] + _accent("dot", cx, C)
+        else:
+            g[target] = pls + _accent(kind, acx, top_y)
+
+    # Caron-alt letters (ď, Ľ, ľ, ť) with clean separation from stems
+    g["ď"] = shift_pl(base_glyphs["d"], -1.3, 0.0) + [[(10.2, C - 0.2), (9.4, C + 2.0)]]
+    g["Ľ"] = shift_pl(base_glyphs["L"], -0.6, 0.0) + [[(7.8, C - 0.2), (7.0, C + 2.0)]]
+    g["ľ"] = shift_pl(base_glyphs["l"], -0.8, 0.0) + [[(8.6, C - 0.2), (7.8, C + 2.0)]]
+    g["ť"] = shift_pl(base_glyphs["t"], -0.8, 0.0) + [[(9.2, C - 0.2), (8.4, C + 2.0)]]
+
+    # D with stroke (Đ U+0110) — visually identical to Eth Ð
+    g["Đ"] = [list(pl) for pl in g["Ð"]]
+
+    # H/h with stroke (Ħ/ħ)
+    g["Ħ"] = [list(pl) for pl in base_glyphs["H"]] + [[(1.5, 6.8), (10.5, 6.8)]]
+    g["ħ"] = [list(pl) for pl in base_glyphs["h"]] + [[(1.6, 6.4), (5.6, 6.4)]]
+
+    # T/t with stroke (Ŧ/ŧ)
+    g["Ŧ"] = [list(pl) for pl in base_glyphs["T"]] + [[(3.2, 11.4), (8.8, 11.4)]]
+    g["ŧ"] = [list(pl) for pl in base_glyphs["t"]] + [[(3.4, 13.8), (8.6, 13.8)]]
+
+    # L/l with stroke (Ł/ł)
+    g["Ł"] = [list(pl) for pl in base_glyphs["L"]] + [[(1.6, 13.0), (7.2, 9.4)]]
+    g["ł"] = [list(pl) for pl in base_glyphs["l"]] + [[(3.2, 12.6), (8.8, 9.2)]]
+
+    # L/l with middle dot (Ŀ/ŀ)
+    g["Ŀ"] = [list(pl) for pl in base_glyphs["L"]] + [[(8.2, 11.0), (8.2, 11.02)]]
+    g["ŀ"] = shift_pl(base_glyphs["l"], -0.6, 0.0) + [[(8.4, 11.0), (8.4, 11.02)]]
+
+    # Compact IJ / ij ligatures
+    g["Ĳ"] = [
+        [(3.2, C), (3.2, B)],
+        [(1.8, C), (4.6, C)],
+        [(1.8, B), (4.6, B)],
+        [(9.2, C), (9.2, 15.0)] + carc(7.0, 15.0, 2.2, 0, 180, 14),
+    ]
+    g["ĳ"] = [
+        [(3.2, X), (3.2, B)],
+        [(3.2, 6.2), (3.2, 6.22)],
+        [(8.4, X), (8.4, 19.2)] + carc(6.4, 19.2, 2.0, 0, 180, 14),
+        [(8.4, 6.2), (8.4, 6.22)],
+    ]
+
+    # Small kra (ĸ U+0138) — lowercase-height K
+    g["ĸ"] = [
+        [(3.0, X), (3.0, B)],
+        [(8.8, X), (3.0, 13.6), (9.0, B)],
+    ]
+
+    # n preceded by apostrophe (ŉ U+0149)
+    g["ŉ"] = [
+        [(2.3, C + 1.8), (1.5, C + 4.4)],
+        *shift_pl(base_glyphs["n"], 1.1, 0.0),
+    ]
+
+    # Eng (Ŋ U+014A / ŋ U+014B)
+    g["Ŋ"] = [
+        [(2.8, B), (2.8, C), (9.0, B), (9.0, C)],
+        [(9.0, B), (9.0, 20.0)] + carc(7.0, 20.0, 2.0, 0, 150, 12),
+    ]
+    g["ŋ"] = [
+        [list(pl) for pl in base_glyphs["n"]][0],
+        [(3.0, 12.2)] + carc(6.0, 12.2, 3.0, 180, 360, 14) + [(9.0, 19.8)] + carc(7.0, 19.8, 2.0, 0, 150, 12),
+    ]
+
+    # Long s (ſ U+017F)
+    g["ſ"] = [
+        [(5.0, B), (5.0, 6.8)] + carc(7.4, 6.8, 2.4, 180, 315, 14),
+        [(3.0, 9.6), (5.0, 9.6)],
+    ]
+
     return g
