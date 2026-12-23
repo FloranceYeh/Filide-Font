@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "images"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "3.3.0"
+VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "3.4.0"
 REG_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
 IT_TTF = ROOT / "dist" / "FilideFont-Italic.ttf"
 
