@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Standalone builder for Filide Font SC & TC (2:1 monospace CJK editions).
+"""Standalone builder for Filide Font SC / TC / JP / KR (2:1 monospace CJK editions).
 
-Matches Maple Mono V8's proven split strategy:
-  - SC (Simplified Chinese): WenYuan Rounded SC (wght=350, GB2312 / full)
-  - TC (Traditional Chinese): Chiron GoRound TC (350N, Big5 / full)
+Edition sources (all visually matched around weight 350 on Filide's 1200/600 grid):
+  - SC (Simplified Chinese):  WenYuan Rounded SC       (wght=350, GB2312 / full)
+  - TC (Traditional Chinese): Chiron GoRound TC        (350N,     Big5 / full)
+  - JP (Japanese):            Resource Han Rounded JP  (Normal,   Kana + Shift_JIS / full)
+  - KR (Korean):              Resource Han Rounded KR  (Normal,   Hangul + Jamo + KS X 1001 / full)
 
 Keeps the lightweight Latin/symbol build (`scripts/build.py`) completely untouched.
 Preserves all existing Filide Font glyphs (including the 116 fullwidth ASCII & CJK
@@ -49,6 +51,26 @@ VARIANTS = {
         "codepage_bit": 20,  # Traditional Chinese (Big5)
         "out": ROOT / "dist" / "tc" / "FilideFontTC-Regular.ttf",
     },
+    "jp": {
+        "family": "Filide Font JP",
+        "ps_name": "FilideFontJP-Regular",
+        "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
+        "source_label": "Resource Han Rounded JP",
+        "default_charset": "jis",
+        "wght": 350,
+        "codepage_bit": 17,  # JIS/Japan
+        "out": ROOT / "dist" / "jp" / "FilideFontJP-Regular.ttf",
+    },
+    "kr": {
+        "family": "Filide Font KR",
+        "ps_name": "FilideFontKR-Regular",
+        "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
+        "source_label": "Resource Han Rounded KR",
+        "default_charset": "korean",
+        "wght": 350,
+        "codepage_bit": 19,  # Korean Wansung
+        "out": ROOT / "dist" / "kr" / "FilideFontKR-Regular.ttf",
+    },
 }
 
 
@@ -84,18 +106,64 @@ def collect_big5_hanzi() -> list[int]:
     return sorted(cps)
 
 
+def collect_jis_chars() -> list[int]:
+    """Return Hiragana, Katakana, and Shift_JIS Level-1 & Level-2 Kanji."""
+    cps = set()
+    cps.update(range(0x3041, 0x3097))  # Hiragana
+    cps.update(range(0x30A1, 0x30FB))  # Katakana
+    cps.update(range(0x30FC, 0x30FF))  # Katakana prolongation / iteration marks
+    for b1 in range(0x81, 0xFC):
+        if 0xA0 <= b1 <= 0xDF:
+            continue
+        for b2 in range(0x40, 0xFD):
+            if b2 == 0x7F:
+                continue
+            try:
+                ch = bytes([b1, b2]).decode("shift_jis")
+            except UnicodeDecodeError:
+                continue
+            if len(ch) == 1 and 0x4E00 <= ord(ch) <= 0x9FFF:
+                cps.add(ord(ch))
+    return sorted(cps)
+
+
+def collect_korean_chars() -> list[int]:
+    """Return all Hangul syllables (11,172), Compat Jamo, and KS X 1001 Hanja."""
+    cps = set()
+    cps.update(range(0xAC00, 0xD7A4))  # All Hangul syllables
+    cps.update(range(0x3131, 0x318F))  # Hangul Compatibility Jamo
+    for b1 in range(0xB0, 0xFF):
+        for b2 in range(0xA1, 0xFF):
+            try:
+                ch = bytes([b1, b2]).decode("euc_kr")
+            except UnicodeDecodeError:
+                continue
+            if len(ch) == 1 and 0x4E00 <= ord(ch) <= 0x9FFF:
+                cps.add(ord(ch))
+    return sorted(cps)
+
+
 def collect_target_codepoints(charset: str) -> list[int]:
     if charset == "gb2312":
         return collect_gb2312_hanzi()
     if charset == "big5":
         return collect_big5_hanzi()
+    if charset == "jis":
+        return collect_jis_chars()
+    if charset == "korean":
+        return collect_korean_chars()
     if charset == "full":
-        return list(range(0x4E00, 0x9FFF + 1))
+        cps = set(range(0x4E00, 0x9FFF + 1))
+        cps.update(range(0x3041, 0x3097))
+        cps.update(range(0x30A1, 0x30FF))
+        cps.update(range(0x3131, 0x318F))
+        cps.update(range(0xAC00, 0xD7A4))
+        return sorted(cps)
     raise ValueError(f"Unsupported charset: {charset}")
 
 
 def rename_font(tt: TTFont, family: str, subfamily: str, ps_name: str) -> None:
-    """Update name table records so Filide Font SC/TC install cleanly beside Filide Font."""
+    """Update name table records so Filide Font SC/TC/JP/KR install cleanly beside Filide Font."""
     full_name = f"{family} {subfamily}" if subfamily != "Regular" else family
     name_tbl = tt["name"]
     updates = {
@@ -143,7 +211,7 @@ def build_variant(
     cjk = TTFont(str(src_path))
     cjk_cmap_full = cjk.getBestCmap()
     missing_cps = [cp for cp in target_cps if cp not in base_cmap and cp in cjk_cmap_full]
-    print(f"[build_{variant}] Adding {len(missing_cps)} Hanzi glyphs (keeping all {len(base_cmap)} Filide glyphs)")
+    print(f"[build_{variant}] Adding {len(missing_cps)} glyphs (keeping all {len(base_cmap)} Filide glyphs)")
 
     opt = Options()
     opt.layout_features = []
@@ -212,7 +280,7 @@ def build_variant(
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     base.save(str(dst_path))
     ttf_mb = dst_path.stat().st_size / (1024 * 1024)
-    print(f"[build_{variant}] Saved {dst_path} ({ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} Hanzi added)")
+    print(f"[build_{variant}] Saved {dst_path} ({ttf_mb:.2f} MB, {len(glyph_order)} glyphs, {len(added_map)} added)")
 
     if make_woff2:
         out_woff2 = dst_path.with_suffix(".woff2")
@@ -224,19 +292,21 @@ def build_variant(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build Filide Font SC (WenYuan Rounded SC) and/or TC (Chiron GoRound TC)")
-    ap.add_argument("--variant", choices=["sc", "tc", "all"], default="sc")
+    ap = argparse.ArgumentParser(
+        description="Build Filide Font SC (WenYuan), TC (Chiron), JP/KR (Resource Han Rounded)"
+    )
+    ap.add_argument("--variant", choices=["sc", "tc", "jp", "kr", "all"], default="sc")
     ap.add_argument("--base", type=Path, default=DEFAULT_BASE_TTF)
     ap.add_argument("--cjk-font", type=Path, default=None)
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--wght", type=float, default=None)
     ap.add_argument("--scale", type=float, default=DEFAULT_SCALE)
     ap.add_argument("--dy", type=float, default=DEFAULT_DY)
-    ap.add_argument("--charset", choices=["gb2312", "big5", "full"], default=None)
+    ap.add_argument("--charset", choices=["gb2312", "big5", "jis", "korean", "full"], default=None)
     ap.add_argument("--no-woff2", action="store_true")
     args = ap.parse_args()
 
-    targets = ["sc", "tc"] if args.variant == "all" else [args.variant]
+    targets = ["sc", "tc", "jp", "kr"] if args.variant == "all" else [args.variant]
     for v in targets:
         build_variant(
             variant=v,
