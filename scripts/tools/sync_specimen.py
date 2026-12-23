@@ -105,8 +105,21 @@ def sync_specimen(update_fonts: bool = True) -> None:
     html = re.sub(r"完整字符集 \(\d+ 字符\)", f"完整字符集 ({total} 字符)", html)
     html = re.sub(r"全部 \(\d+\)", f"全部 ({total})", html)
 
-    # 3. Refresh embedded subsetted CJK preview WOFF2 fonts
     refreshed_fonts = []
+    subset_chars = {}
+    # 3a. Refresh embedded base Filide Font VF WOFF2 if present
+    vf_w2 = DIST / "FilideFont-VF.woff2"
+    if update_fonts and vf_w2.exists():
+        pat_vf = re.compile(
+            r'(font-family:\s*"Filide Font VF";\s*src:\s*url\("data:font/woff2;base64,)([^"]+)(")'
+        )
+        m_vf = pat_vf.search(html)
+        if m_vf:
+            vf_bytes = vf_w2.read_bytes()
+            html = html[: m_vf.start(2)] + base64.b64encode(vf_bytes).decode("ascii") + html[m_vf.end(2) :]
+            refreshed_fonts.append(f"VF:{len(vf_bytes)/1024:.1f}KB")
+
+    # 3b. Refresh embedded subsetted CJK preview WOFF2 fonts
     if update_fonts:
         try:
             import brotli  # noqa: F401
@@ -127,7 +140,18 @@ def sync_specimen(update_fonts: bool = True) -> None:
                 unicodes = set(old_font.getBestCmap().keys())
                 new_b64, size = _subset_to_woff2_b64(ttf_path, unicodes)
                 html = html[: m_f.start(2)] + new_b64 + html[m_f.end(2) :]
+                loc_key = family.split()[-1].lower()
+                subset_chars[loc_key] = "".join(chr(cp) for cp in sorted(unicodes))
                 refreshed_fonts.append(f"{family.split()[-1]}:{size/1024:.1f}KB")
+            m_cs = re.search(r"const CJK_SUBSET_CHARS = (\{.*?\});", html, flags=re.S)
+            if m_cs and subset_chars:
+                html = (
+                    html[: m_cs.start()]
+                    + "const CJK_SUBSET_CHARS = "
+                    + json.dumps(subset_chars, ensure_ascii=False)
+                    + ";"
+                    + html[m_cs.end() :]
+                )
 
     HTML_PATH.write_text(html, encoding="utf-8")
     print(
