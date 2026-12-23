@@ -20,9 +20,9 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
-DEFAULT_SYMBOLS_TTF = Path("/tmp/nf_symbols/SymbolsNerdFontMono-Regular.ttf")
+DEFAULT_SYMBOLS_TTF = ROOT / "sources" / "nf_symbols" / "SymbolsNerdFontMono-Regular.ttf"
 
 # Source metrics verified from SymbolsNerdFontMono-Regular.ttf (v3.5.1)
 NF_SRC_UPM = 2048.0

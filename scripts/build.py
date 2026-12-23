@@ -190,14 +190,11 @@ def main():
 
     # Auto-sync filide-font-specimen.html (GLYPHS, UI counts, embedded preview WOFF2s)
     try:
-        from scripts.sync_specimen import sync_specimen
+        sys.path.insert(0, str(ROOT / "scripts" / "tools"))
+        from sync_specimen import sync_specimen
         sync_specimen(update_fonts=True)
-    except Exception:
-        try:
-            from sync_specimen import sync_specimen
-            sync_specimen(update_fonts=True)
-        except Exception as exc:
-            print(f"Skipping specimen auto-sync: {exc}")
+    except Exception as exc:
+        print(f"Skipping specimen auto-sync: {exc}")
 
 
 def _parse_args() -> argparse.Namespace:
@@ -241,6 +238,7 @@ def _run_extended_build(args: argparse.Namespace) -> None:
         raise SystemExit("Error: pass either --nf or --nfm, not both.")
 
     sys.path.insert(0, str(ROOT / "scripts"))
+    sys.path.insert(0, str(ROOT / "scripts" / "builders"))
     from build_cjk import VARIANTS as CJK_VARIANTS, build_variant as build_cjk_variant, build_variant_vf, parse_weights
     from build_nf import build_variant as build_nf_variant
 

@@ -1,5 +1,6 @@
 # Build outputs (local only, never committed)
 dist/
+sources/
 FilideFont-package.zip
 
 # Python

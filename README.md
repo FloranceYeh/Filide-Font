@@ -51,16 +51,19 @@ FilideFont/
 │   ├── cjk-showcase.png
 │   └── nf-showcase.png
 ├── scripts/
-│   ├── sync_overrides.mjs           # （可选）仅在修改 HTML 动态引擎后手动回写到 src/
-│   ├── export_showcase_tokens.mjs   # （可选）从 HTML 导出 token 数据
-│   ├── build.py                     # 统一构建入口（支持 --nf/--nfm/--region/--cjk/--weights/--vf/--skip-base/--no-woff2）
+│   ├── build.py                     # 统一构建入口（支持 --all/--nf/--nfm/--region/--cjk/--weights/--vf/--skip-base/--no-woff2）
 │   ├── verify.py                    # 自动化校验（版本、步宽、全角 2×、gvar、WOFF2、字符块与 HTML 同步）
-│   ├── build_cjk.py                 # 构建 SC / TC / JP / KR 轻量版与全集版（支持 5 档直立字重、SC/TC VF 合并与底包缓存）
-│   ├── build_nf.py                  # 构建 Nerd Font 扩展版（NF 1200/900 与 NFM 600/600，支持静/动态 VF 基础字体）
-│   ├── rhr_trim.py                  # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
-│   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   ├── package_release.py           # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 校验文件
-│   └── package.py                   # 本地全目录打包工具 FilideFont-package.zip
+│   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
+│   ├── builders/                    # 扩展字体子构建器
+│   │   ├── build_cjk.py             # 构建 SC / TC / JP / KR 轻量版与全集版（支持 5 档直立字重、SC/TC VF 合并与底包缓存）
+│   │   ├── build_nf.py              # 构建 Nerd Font 扩展版（NF 1200/900 与 NFM 600/600，支持静/动态 VF 基础字体）
+│   │   └── rhr_trim.py              # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
+│   └── tools/                       # 预览页与开发辅助工具
+│       ├── sync_specimen.py         # 自动同步 filide-font-specimen.html（build.py 结尾自动调用）
+│       ├── sync_overrides.mjs       # （可选）仅在修改 HTML 动态引擎后手动回写到 src/
+│       └── export_showcase_tokens.mjs # （可选）从 HTML 导出 token 数据
+├── sources/                         # 上游 CJK / NF 源字体缓存（由 Git 忽略）
 ├── dist/                            # 本地构建输出（由 Git 忽略）
 │   ├── FilideFont-VF.{ttf,woff2}    # 可变字体（wght 300..700, slnt -10..0）
 │   ├── FilideFont-Regular.{ttf,woff2}
@@ -70,7 +73,9 @@ FilideFont/
 │   │   └── woff2/                   # 8 个静态字重 WOFF2（网页字体）
 │   ├── {sc,tc,jp,kr}/               # 轻量地区版（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 │   ├── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
-│   └── {nf,nfm}/                    # Nerd Font 版（FilideFont{NF,NFM}-Regular.{ttf,woff2}）
+│   ├── {nf,nfm}/                    # Nerd Font 版（FilideFont{NF,NFM}-*.{ttf,woff2}）
+│   ├── nf-{sc,tc,jp,kr}/            # Nerd Font + 地区 CJK 组合版
+│   └── release/                     # Release 打包输出（17 个 ZIP + .sha256）
 └── src/filide_font/
     ├── constants.py                 # 网格、线宽、基线、中线 YC、is_fullwidth() 与版本常量
     ├── geometry.py                  # 圆弧、圆角描边布尔合并、FILL 多边形与 SVG 工具
@@ -207,7 +212,7 @@ em.oblique {
 
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1037` 个字符与 `37` 项 OpenType `GSUB` 特性。
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1037` 个字符与 `37` 项 OpenType `GSUB` 特性。
 
 ### 轻量地区版（`--variant all`）
 
@@ -235,7 +240,7 @@ em.oblique {
 - **TC / CJK TC**：源自 [chiron-go-round-tc](https://github.com/chiron-fonts/chiron-go-round-tc) 的 `Chiron GoRound TC`（可变字体 `ChironGoRoundTCVF.ttf`，支持 5 档直立字重及 VF；无 VF 时可回退 `ChironGoRoundTC-350N.ttf`）。
 - **JP / CJK JP**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded JP`（`v0.990` 静态 5 档：`Light / Normal / Regular / Medium / Bold`，无原生 VF）。
 - **KR / CJK KR**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded KR`（`v0.990` 静态 5 档：`Light / Normal / Regular / Medium / Bold`，无原生 VF）。
-- **横/竖底部出头齐平（`scripts/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`。
+- **横/竖底部出头齐平（`scripts/builders/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`。
 
 > 源字体拉取与构建命令统一整理在下方 [本地构建、校验与打包](#本地构建校验与打包)。
 
@@ -278,30 +283,29 @@ pip install -r requirements.txt
 ### 2. 拉取上游源字体（构建 CJK / NF 版本前执行）
 
 ```bash
-# CJK 上游源字体（保存到 /tmp/）
-curl -fsSL -o /tmp/WenYuanRoundedSCVF.ttf \
+# CJK 上游源字体（保存到 sources/，已加入 .gitignore）
+mkdir -p sources/rhr_jp sources/rhr_kr sources/nf_symbols
+curl -fsSL -o sources/WenYuanRoundedSCVF.ttf \
   https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
-curl -fsSL -o /tmp/ChironGoRoundTCVF.ttf \
+curl -fsSL -o sources/ChironGoRoundTCVF.ttf \
   https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/VAR_TTF/ChironGoRoundTCVF.ttf
 
-mkdir -p /tmp/rhr_jp /tmp/rhr_kr
-curl -fsSL -o /tmp/RHR-JP-0.990.7z \
+curl -fsSL -o sources/RHR-JP-0.990.7z \
   https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
-7z e -y -o/tmp/rhr_jp /tmp/RHR-JP-0.990.7z \
+7z e -y -osources/rhr_jp sources/RHR-JP-0.990.7z \
   ResourceHanRoundedJP-Light.ttf ResourceHanRoundedJP-Normal.ttf \
   ResourceHanRoundedJP-Regular.ttf ResourceHanRoundedJP-Medium.ttf ResourceHanRoundedJP-Bold.ttf
 
-curl -fsSL -o /tmp/RHR-KR-0.990.7z \
+curl -fsSL -o sources/RHR-KR-0.990.7z \
   https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
-7z e -y -o/tmp/rhr_kr /tmp/RHR-KR-0.990.7z \
+7z e -y -osources/rhr_kr sources/RHR-KR-0.990.7z \
   ResourceHanRoundedKR-Light.ttf ResourceHanRoundedKR-Normal.ttf \
   ResourceHanRoundedKR-Regular.ttf ResourceHanRoundedKR-Medium.ttf ResourceHanRoundedKR-Bold.ttf
 
-# Nerd Fonts v3.5.1 符号字体（保存到 /tmp/nf_symbols/）
-curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
+# Nerd Fonts v3.5.1 符号字体（保存到 sources/nf_symbols/）
+curl -fsSL -o sources/NerdFontsSymbolsOnly.zip \
   https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
-mkdir -p /tmp/nf_symbols
-unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
+unzip -o -q sources/NerdFontsSymbolsOnly.zip -d sources/nf_symbols
 ```
 
 ### 3. 构建命令
@@ -335,14 +339,14 @@ python3 scripts/build.py --skip-base --nf --cjk all --weights all      # 全部 
 python3 scripts/build.py --all --no-woff2                            # 一键构建并打包全部 17 个 Release ZIP
 
 # 单独调用子脚本：CJK 轻量版 / 全集版 / Nerd Font 版
-python3 scripts/build_cjk.py --variant all
-python3 scripts/build_cjk.py --variant sc --weights all --vf         # 支持 --weights 3tier / all / none 与 --vf
-python3 scripts/build_cjk.py --variant jp --no-trim-stubs            # 保留 RHR 原始底脚出头
-python3 scripts/build_cjk.py --variant all-full
-python3 scripts/build_nf.py --variant all
+python3 scripts/builders/build_cjk.py --variant all
+python3 scripts/builders/build_cjk.py --variant sc --weights all --vf         # 支持 --weights 3tier / all / none 与 --vf
+python3 scripts/builders/build_cjk.py --variant jp --no-trim-stubs            # 保留 RHR 原始底脚出头
+python3 scripts/builders/build_cjk.py --variant all-full
+python3 scripts/builders/build_nf.py --variant all
 
 # 单独同步预览 HTML（build.py 结尾会自动调用，无需手动重复执行）
-python3 scripts/sync_specimen.py
+python3 scripts/tools/sync_specimen.py
 ```
 
 ### 4. 校验、打包与预览图
@@ -353,9 +357,6 @@ python3 scripts/verify.py
 
 # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 到 dist/release/
 python3 scripts/package_release.py --group all     # 也可指定: base / sc / tc / jp / kr
-
-# 本地全目录打包到 dist/FilideFont-package.zip
-python3 scripts/package.py
 
 # 从 dist/ 编译好的 TTF 重新渲染全部七张 2× Retina 展示图（也可指定子集如: cjk nf）
 python3 scripts/render_readme_images.py

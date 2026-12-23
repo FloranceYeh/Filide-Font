@@ -33,28 +33,29 @@ jobs:
       - name: Download Nerd Fonts v3.5.1 symbols
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
+          mkdir -p sources/nf_symbols
+          curl -fsSL -o sources/NerdFontsSymbolsOnly.zip \
             https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
-          mkdir -p /tmp/nf_symbols
-          unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
+          mkdir -p sources/nf_symbols
+          unzip -o -q sources/NerdFontsSymbolsOnly.zip -d sources/nf_symbols
 
       - name: Build base NF (VF + 5 static) & NFM (5 static)
         run: |
           set -euo pipefail
-          python scripts/build_nf.py --variant nf --no-woff2 \
+          python scripts/builders/build_nf.py --variant nf --no-woff2 \
             --base dist/FilideFont-VF.ttf \
             --out dist/nf/FilideFontNF-VF.ttf \
             --family "Filide Font NF VF" \
             --subfamily Regular \
             --ps-name FilideFontNFVF-Regular
           for W in Light Regular Medium SemiBold Bold; do
-            python scripts/build_nf.py --variant nf --no-woff2 \
+            python scripts/builders/build_nf.py --variant nf --no-woff2 \
               --base "dist/weights/ttf/FilideFont-${W}.ttf" \
               --out "dist/nf/FilideFontNF-${W}.ttf" \
               --family "Filide Font NF" \
               --subfamily "${W}" \
               --ps-name "FilideFontNF-${W}"
-            python scripts/build_nf.py --variant nfm --no-woff2 \
+            python scripts/builders/build_nf.py --variant nfm --no-woff2 \
               --base "dist/weights/ttf/FilideFont-${W}.ttf" \
               --out "dist/nfm/FilideFontNFM-${W}.ttf" \
               --family "Filide Font NFM" \
@@ -131,18 +132,20 @@ jobs:
           set -euo pipefail
           case "${{ matrix.locale }}" in
             sc)
-              curl -fsSL -o /tmp/WenYuanRoundedSCVF.ttf \
+              mkdir -p sources
+              curl -fsSL -o sources/WenYuanRoundedSCVF.ttf \
                 https://raw.githubusercontent.com/takushun-wu/WenYuanFonts/main/vf/WenYuanRoundedSCVF.ttf
               ;;
             tc)
-              curl -fsSL -o /tmp/ChironGoRoundTCVF.ttf \
+              mkdir -p sources
+              curl -fsSL -o sources/ChironGoRoundTCVF.ttf \
                 https://raw.githubusercontent.com/chiron-fonts/chiron-go-round-tc/release/VAR_TTF/ChironGoRoundTCVF.ttf
               ;;
             jp)
-              mkdir -p /tmp/rhr_jp
-              curl -fsSL -o /tmp/RHR-JP-0.990.7z \
+              mkdir -p sources/rhr_jp
+              curl -fsSL -o sources/RHR-JP-0.990.7z \
                 https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-JP-0.990.7z
-              7z e -y -o/tmp/rhr_jp /tmp/RHR-JP-0.990.7z \
+              7z e -y -osources/rhr_jp sources/RHR-JP-0.990.7z \
                 ResourceHanRoundedJP-Light.ttf \
                 ResourceHanRoundedJP-Normal.ttf \
                 ResourceHanRoundedJP-Regular.ttf \
@@ -150,10 +153,10 @@ jobs:
                 ResourceHanRoundedJP-Bold.ttf
               ;;
             kr)
-              mkdir -p /tmp/rhr_kr
-              curl -fsSL -o /tmp/RHR-KR-0.990.7z \
+              mkdir -p sources/rhr_kr
+              curl -fsSL -o sources/RHR-KR-0.990.7z \
                 https://github.com/CyanoHao/Resource-Han-Rounded/releases/download/v0.990/RHR-KR-0.990.7z
-              7z e -y -o/tmp/rhr_kr /tmp/RHR-KR-0.990.7z \
+              7z e -y -osources/rhr_kr sources/RHR-KR-0.990.7z \
                 ResourceHanRoundedKR-Light.ttf \
                 ResourceHanRoundedKR-Normal.ttf \
                 ResourceHanRoundedKR-Regular.ttf \
@@ -166,18 +169,19 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ matrix.has_vf }}" = "true" ]; then
-            python scripts/build_cjk.py --variant "${{ matrix.locale }}" --weights all --vf --no-woff2
+            python scripts/builders/build_cjk.py --variant "${{ matrix.locale }}" --weights all --vf --no-woff2
           else
-            python scripts/build_cjk.py --variant "${{ matrix.locale }}" --weights all --no-woff2
+            python scripts/builders/build_cjk.py --variant "${{ matrix.locale }}" --weights all --no-woff2
           fi
 
       - name: Download Nerd Fonts v3.5.1 symbols
         run: |
           set -euo pipefail
-          curl -fsSL -o /tmp/NerdFontsSymbolsOnly.zip \
+          mkdir -p sources/nf_symbols
+          curl -fsSL -o sources/NerdFontsSymbolsOnly.zip \
             https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip
-          mkdir -p /tmp/nf_symbols
-          unzip -o -q /tmp/NerdFontsSymbolsOnly.zip -d /tmp/nf_symbols
+          mkdir -p sources/nf_symbols
+          unzip -o -q sources/NerdFontsSymbolsOnly.zip -d sources/nf_symbols
 
       - name: Build NF + CJK (${{ matrix.locale }})
         run: |
@@ -186,7 +190,7 @@ jobs:
           UPPER="$(echo "$LOC" | tr '[:lower:]' '[:upper:]')"
           PREFIX="${{ matrix.prefix }}"
           if [ "${{ matrix.has_vf }}" = "true" ]; then
-            python scripts/build_nf.py --variant nf --no-woff2 \
+            python scripts/builders/build_nf.py --variant nf --no-woff2 \
               --base "dist/${LOC}/${PREFIX}-VF.ttf" \
               --out "dist/nf-${LOC}/FilideFontNF-${UPPER}-VF.ttf" \
               --family "Filide Font NF ${UPPER} VF" \
@@ -194,7 +198,7 @@ jobs:
               --ps-name "FilideFontNF${UPPER}VF-Regular"
           fi
           for W in Light Regular Medium SemiBold Bold; do
-            python scripts/build_nf.py --variant nf --no-woff2 \
+            python scripts/builders/build_nf.py --variant nf --no-woff2 \
               --base "dist/${LOC}/${PREFIX}-${W}.ttf" \
               --out "dist/nf-${LOC}/FilideFontNF-${UPPER}-${W}.ttf" \
               --family "Filide Font NF ${UPPER}" \
@@ -267,7 +271,7 @@ jobs:
           - **TC 版（`FilideFont-TC`）**：覆盖 Big5 一二级繁体汉字，2:1 等宽对齐；提供 VF 与 5 档直立静态。
           - **JP 版（`FilideFont-JP`）**：覆盖平假名、片假名及 Shift_JIS 一二级汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
           - **KR 版（`FilideFont-KR`）**：覆盖全部韩文音节、兼容 Jamo 及 KS X 1001 汉字，2:1 等宽对齐；提供 5 档直立静态（无 VF）。
-          - **NF + CJK 版（`FilideFont-NF-{SC,TC,JP,KR}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
+          - **NF + CJK 版（`FilideFont-NF-{{SC,TC,JP,KR}}`）**：在对应地区 CJK 版基础上叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`），同时包含 2:1 中日韩字形与终端图标；每个字体文件相比纯 CJK 版仅多约 `2.3 MB`。
 
           ---
 

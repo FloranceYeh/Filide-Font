@@ -28,13 +28,16 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._g_v_a_r import TupleVariation
 from fontTools.varLib.instancer import instantiateVariableFont
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rhr_trim import trim_font_hv_stubs
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
 DEFAULT_BASE_VF = ROOT / "dist" / "FilideFont-VF.ttf"
 WEIGHTS_DIR = ROOT / "dist" / "weights" / "ttf"
-CACHE_DIR = Path("/tmp/filide_cjk_cache")
+SOURCES_DIR = ROOT / "sources"
+CACHE_DIR = SOURCES_DIR / ".cache"
 
 # Default visual tuning matched to Filide Font's cap center (350.0) & stroke weight
 CJK_ADVANCE = 1200
@@ -65,7 +68,7 @@ VARIANTS = {
     "sc": {
         "family": "Filide Font SC",
         "ps_prefix": "FilideFontSC",
-        "source": Path("/tmp/WenYuanRoundedSCVF.ttf"),
+        "source": SOURCES_DIR / "WenYuanRoundedSCVF.ttf",
         "source_label": "WenYuan Rounded SC",
         "default_charset": "gb2312",
         "wght": 350,
@@ -76,8 +79,8 @@ VARIANTS = {
     "tc": {
         "family": "Filide Font TC",
         "ps_prefix": "FilideFontTC",
-        "source": Path("/tmp/ChironGoRoundTCVF.ttf"),
-        "fallback_source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
+        "source": SOURCES_DIR / "ChironGoRoundTCVF.ttf",
+        "fallback_source": SOURCES_DIR / "ChironGoRoundTC-350N.ttf",
         "source_label": "Chiron GoRound TC",
         "default_charset": "big5",
         "wght": 350,
@@ -88,9 +91,9 @@ VARIANTS = {
     "jp": {
         "family": "Filide Font JP",
         "ps_prefix": "FilideFontJP",
-        "source_dir": Path("/tmp/rhr_jp"),
+        "source_dir": SOURCES_DIR / "rhr_jp",
         "source_prefix": "ResourceHanRoundedJP",
-        "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
+        "source": SOURCES_DIR / "rhr_jp" / "ResourceHanRoundedJP-Normal.ttf",
         "source_label": "Resource Han Rounded JP",
         "default_charset": "jis",
         "wght": 350,
@@ -102,9 +105,9 @@ VARIANTS = {
     "kr": {
         "family": "Filide Font KR",
         "ps_prefix": "FilideFontKR",
-        "source_dir": Path("/tmp/rhr_kr"),
+        "source_dir": SOURCES_DIR / "rhr_kr",
         "source_prefix": "ResourceHanRoundedKR",
-        "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
+        "source": SOURCES_DIR / "rhr_kr" / "ResourceHanRoundedKR-Normal.ttf",
         "source_label": "Resource Han Rounded KR",
         "default_charset": "korean",
         "wght": 350,
@@ -116,7 +119,7 @@ VARIANTS = {
     "cjk-sc": {
         "family": "Filide Font CJK SC",
         "ps_prefix": "FilideFontCJKSC",
-        "source": Path("/tmp/WenYuanRoundedSCVF.ttf"),
+        "source": SOURCES_DIR / "WenYuanRoundedSCVF.ttf",
         "source_label": "WenYuan Rounded SC",
         "default_charset": "full",
         "wght": 350,
@@ -127,8 +130,8 @@ VARIANTS = {
     "cjk-tc": {
         "family": "Filide Font CJK TC",
         "ps_prefix": "FilideFontCJKTC",
-        "source": Path("/tmp/ChironGoRoundTCVF.ttf"),
-        "fallback_source": Path("/tmp/ChironGoRoundTC-350N.ttf"),
+        "source": SOURCES_DIR / "ChironGoRoundTCVF.ttf",
+        "fallback_source": SOURCES_DIR / "ChironGoRoundTC-350N.ttf",
         "source_label": "Chiron GoRound TC",
         "default_charset": "full",
         "wght": 350,
@@ -139,9 +142,9 @@ VARIANTS = {
     "cjk-jp": {
         "family": "Filide Font CJK JP",
         "ps_prefix": "FilideFontCJKJP",
-        "source_dir": Path("/tmp/rhr_jp"),
+        "source_dir": SOURCES_DIR / "rhr_jp",
         "source_prefix": "ResourceHanRoundedJP",
-        "source": Path("/tmp/rhr_jp/ResourceHanRoundedJP-Normal.ttf"),
+        "source": SOURCES_DIR / "rhr_jp" / "ResourceHanRoundedJP-Normal.ttf",
         "source_label": "Resource Han Rounded JP",
         "default_charset": "full",
         "wght": 350,
@@ -153,9 +156,9 @@ VARIANTS = {
     "cjk-kr": {
         "family": "Filide Font CJK KR",
         "ps_prefix": "FilideFontCJKKR",
-        "source_dir": Path("/tmp/rhr_kr"),
+        "source_dir": SOURCES_DIR / "rhr_kr",
         "source_prefix": "ResourceHanRoundedKR",
-        "source": Path("/tmp/rhr_kr/ResourceHanRoundedKR-Normal.ttf"),
+        "source": SOURCES_DIR / "rhr_kr" / "ResourceHanRoundedKR-Normal.ttf",
         "source_label": "Resource Han Rounded KR",
         "default_charset": "full",
         "wght": 350,
