@@ -56,7 +56,7 @@ FilideFont/
 │   ├── package_release.py           # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 校验文件
 │   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   ├── builders/                    # 扩展字体子构建器
-│   │   ├── build_cjk.py             # 构建 SC / TC / JP / KR 轻量版与全集版（支持 5 档直立字重、SC/TC VF 合并与底包缓存）
+│   │   ├── build_cjk.py             # 构建 SC / TC / JP / KR 轻量版与全集版（支持 10 档静态字重［5 直立 + 5 斜体］、SC/TC VF 合并与底包缓存）
 │   │   ├── build_nf.py              # 构建 Nerd Font 扩展版（NF 1200/900 与 NFM 600/600，支持静/动态 VF 基础字体）
 │   │   └── rhr_trim.py              # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
 │   └── tools/                       # 预览页与开发辅助工具
@@ -83,12 +83,12 @@ FilideFont/
     ├── ttf_builder.py               # TrueType 轮廓转换与 OpenType GSUB 编译
     ├── vf_builder.py                # 可变字体（gvar / fvar / avar / FeatureVariations）构建
     ├── proof.py                     # 可选校对图渲染
-    ├── glyphs/                      # 1037 个 Unicode 字符字形（921 半角 + 116 全角/中文标点）
+    ├── glyphs/                      # 1176 个 Unicode 字符字形（1060 半角 + 116 全角/中文标点）
     │   ├── letters_upper.py         # A–Z
     │   ├── letters_lower.py         # a–z
     │   ├── digits.py                # 0–9
     │   ├── symbols.py               # ASCII 标点与运算符
-    │   ├── latin_ext.py             # Latin-1 扩展与常用排版符号
+    │   ├── latin_ext.py             # Latin-1 与 Latin Extended-A（128/128）扩展字母
     │   ├── symbols_ext.py           # 数学符号、箭头、基础制表符、希腊字母
     │   ├── console_ui.py            # Powerline、键盘/技术符号、方块、进度条、八卦符号
     │   ├── programming_ext.py       # Braille (256)、阴影块、单双线制表符、上/下标、Powerline Extra、几何图形与补全希腊字母
@@ -112,7 +112,7 @@ FilideFont/
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
 - **版本**：`Version 3.500`（`VERSION`: `3.5.0`）
 - **字形总数**：
-  - **静态字重（Regular / Italic 等）**：`1379`（`1037` 个 Unicode 字符［`921` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
+  - **静态字重（Regular / Italic 等）**：`1518`（`1176` 个 Unicode 字符［`1060` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
   - **可变字体（VF）**：`1372`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1372/1372]**）
 - **OpenType GSUB 特性**：VF `38` 项（含 `rvrn`）/ 静态 `37` 项（`calt`、`liga`、`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 `8` 个命名实例
@@ -124,7 +124,7 @@ FilideFont/
 - **基础线宽**：逻辑网格 `1.6`（对应 `80` 字体单位，端点半径 `0.8`），统一采用圆头端点与圆角连接（`round` cap & join）
 - **孤立圆点**：直径为线宽的 **1.36×**（SVG 预览页中以实心圆渲染，TTF 中同步使用 `r × 1.36` 实心圆轮廓）
 
-## 字符集覆盖（1037 个字符）
+## 字符集覆盖（1176 个字符）
 
 - **完整满格核心终端块**：
   - **Box Drawing（`U+2500`–`U+257F`）**：**128 / 128**（含单线、双线、圆角、粗线、虚线、单双混排与细粗混排）
@@ -135,7 +135,7 @@ FilideFont/
   - 全角 ASCII `U+FF01`–`U+FF5E`（`94` 个）与货币/符号 `￠ ￡ ￣ ￥`（`U+FFE0/FFE1/FFE3/FFE5`）
   - `17` 个常用中文标点：`、 。 〈〉 《》 「」 『』 【】 〔〕 〖〗 ・`（其中 `【】` 采用实心饱满的东亚方头括号造型，且 `U+3000`–`U+303F` 在斜体下保持 `0°` 直立对齐）
 - **Console UI 与 Powerline**：Powerline 分隔符（`      `）及 Extra 圆角/斜切（`     `）、键盘与技术符号（`⌘ ⌥ ⌃ ⌄ ⌤ ⎋ ⏏ ⌫ ⌦ ⌨ ⏎ ⇧` 等）、方块与状态框、带圈符号、进度条与 Spinner、八卦符号、几何图形与统一圆角四花色（`♠ ♣ ♥ ♦`）。
-- **多语言与数学**：ASCII 95 字符、Latin-1 扩展（66）、常用大小写希腊字母（35）、上/下标（32）、常用分数与标点、数学/逻辑/集合运算符与补充箭头。
+- **多语言与数学**：ASCII 95 字符、Latin-1 扩展、Latin Extended-A（`128/128`）、常用大小写希腊字母（35）、上/下标（32）、常用分数/货币/排版标点、数学/逻辑/集合运算符与补充箭头（含 `⇅ ≪ ≫ ∋ ⋅ ‚ „ ‴ ₩ ₹ ₽ ₺ ₫ ₴ ₿ ␣`）。
 
 ## 字形与连字设计亮点
 
@@ -212,7 +212,7 @@ em.oblique {
 
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1037` 个字符与 `37` 项 OpenType `GSUB` 特性。
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1176` 个字符与 `37` 项 OpenType `GSUB` 特性。
 
 ### 轻量地区版（`--variant all`）
 
@@ -236,8 +236,8 @@ em.oblique {
 
 ### CJK 字符集与上游字体来源
 
-- **SC / CJK SC**：源自 [WenYuanFonts](https://github.com/takushun-wu/WenYuanFonts) 的 `WenYuan Rounded SC`（可变字体 `WenYuanRoundedSCVF.ttf`，线性映射 `wght 280 / 350 / 450 / 550 / 650` 对齐 Filide 5 档直立字重及 VF）。
-- **TC / CJK TC**：源自 [chiron-go-round-tc](https://github.com/chiron-fonts/chiron-go-round-tc) 的 `Chiron GoRound TC`（可变字体 `ChironGoRoundTCVF.ttf`，支持 5 档直立字重及 VF；无 VF 时可回退 `ChironGoRoundTC-350N.ttf`）。
+- **SC / CJK SC**：源自 [WenYuanFonts](https://github.com/takushun-wu/WenYuanFonts) 的 `WenYuan Rounded SC`（可变字体 `WenYuanRoundedSCVF.ttf`，线性映射 `wght 280 / 350 / 450 / 550 / 650` 对齐 Filide 5 档直立字重及 VF；斜体复用对应直立 CJK 源，拉丁倾斜、汉字直立）。
+- **TC / CJK TC**：源自 [chiron-go-round-tc](https://github.com/chiron-fonts/chiron-go-round-tc) 的 `Chiron GoRound TC`（可变字体 `ChironGoRoundTCVF.ttf`，支持 10 档静态字重［5 直立 + 5 斜体］及 VF；无 VF 时可回退 `ChironGoRoundTC-350N.ttf`）。
 - **JP / CJK JP**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded JP`（`v0.990` 静态 5 档：`Light / Normal / Regular / Medium / Bold`，无原生 VF）。
 - **KR / CJK KR**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded KR`（`v0.990` 静态 5 档：`Light / Normal / Regular / Medium / Bold`，无原生 VF）。
 - **横/竖底部出头齐平（`scripts/builders/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`。
@@ -246,7 +246,7 @@ em.oblique {
 
 ## Nerd Font 版本（NF / NFM）
 
-基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1037` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
+基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1176` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
 
 | 字体名称 | 步宽 / 图标尺寸 | 适用场景 | 字形总数 | TTF / WOFF2 |
 | :--- | :--- | :--- | ---: | :--- |
@@ -263,8 +263,8 @@ GitHub Release 共发布 **17 个 ZIP**（**6 个独立 VF 包 + 11 个静态多
 2. **不要 Nerd Font 图标**：减成纯地区 VF 包 `FilideFontSC-VF.zip` / `FilideFontTC-VF.zip`（`JP` / `KR` 无原生 VF，选对应静态 ZIP）。
 3. **不要 CJK 中日韩字形**：减成 `FilideFontNF-VF.zip`。
 4. **既不要 NF 也不要 CJK**：减成 `FilideFont-VF.zip`（内含 `FilideFont-VF.ttf` 与网页端 `FilideFont-VF.woff2`）。
-5. **终端图标重叠 / 必须严格单格**：换 `FilideFont-NFM.zip`（`600/600` 单格，Release 仅提供基础版 5 档静态）。
-6. **旧软件不支持 VF**：下对应区域的静态 ZIP（NF 与 CJK 均为 `Light / Regular / Medium / SemiBold / Bold` 5 档直立；纯基础版 `FilideFont.zip` 保留 8 档含斜体 + WOFF2）。
+5. **终端图标重叠 / 必须严格单格**：换 `FilideFont-NFM.zip`（`600/600` 单格，Release 提供基础版 10 档静态［5 直立 + 5 斜体］）。
+6. **旧软件不支持 VF**：下对应区域的静态 ZIP（全系列统一为 **10 档静态［5 直立 + 5 斜体］**，其中 NF/CJK 斜体为拉丁倾斜、汉字/图标直立；纯基础版 `FilideFont.zip` 同时含 WOFF2）。
 
 > `CJK` 全集版（`U+4E00–U+9FFF` + 假名 + 谚文）与 `NFM-CJK` 可通过下方统一构建命令本地生成。
 
@@ -349,10 +349,10 @@ Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/n
 | `--cjk` | `[sc\|tc\|jp\|kr\|all]`（可选值） | CJK 全集版（`U+4E00–U+9FFF` + 假名 + 谚文）；可写 `--cjk SC`、`--cjk all` 或 `--cjk --region all` |
 | `--nf` | 开关 | 叠加 Nerd Fonts v3.5.1 双格图标（`1200/900`，与 `--nfm` 互斥） |
 | `--nfm` | 开关 | 叠加 Nerd Fonts v3.5.1 严格单格图标（`600/600`，与 `--nf` 互斥） |
-| `--weights` | 列表 / `3tier` / `all` / `none` | 指定直立静态字重（如 `Light,Regular,Bold`）；`all` 为 5 档直立，`3tier` 为 3 档 |
+| `--weights` | 列表 / `3tier` / `all` / `none` | 指定静态字重（如 `Light,Regular,Bold,Italic`）；`all` 为 10 档（5 直立 + 5 斜体），`3tier` 为 3 档直立 |
 | `--vf` | 开关 | 同步构建可变字体（支持基础版、NF、`SC/TC`、`CJK-SC/TC`；`JP/KR` 自动跳过） |
 | `--skip-base` | 开关 | 跳过基础版重编，直接复用 `dist/` 中已有产物 |
-| `--all` | 开关 | 一键构建完整 Release 矩阵（基础版、`NF/NFM`、`SC/TC/JP/KR` 5 档 + `SC/TC` VF、`NF-CJK`）并打包 17 个 ZIP |
+| `--all` | 开关 | 一键构建完整 Release 矩阵（基础版、`NF/NFM`、`SC/TC/JP/KR` 10 档 + `SC/TC` VF、`NF-CJK`）并打包 17 个 ZIP |
 | `--no-woff2` | 开关 | 跳过派生版 WOFF2 导出，加快本地构建 |
 
 ```bash
@@ -360,13 +360,13 @@ Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/n
 python3 scripts/build.py
 
 # 统一入口（可组合 --nf/--nfm、--region、--cjk、--weights、--vf、--skip-base、--no-woff2）
-python3 scripts/build.py --skip-base --nf --weights all --vf         # 纯 NF + 5 档静态 + VF
+python3 scripts/build.py --skip-base --nf --weights all --vf         # 纯 NF + 10 档静态 + VF
 python3 scripts/build.py --skip-base --region sc --weights 3tier --vf  # 轻量简体（GB2312）+ 3 档 + VF
 python3 scripts/build.py --skip-base --nf --cjk SC --vf              # 全集简体 CJK + NF + VF（不编静态）
-python3 scripts/build.py --skip-base --region all --weights all --vf   # 全部 4 个轻量地区 + 5 档 + SC/TC VF
-python3 scripts/build.py --skip-base --nf --region all --weights all # 全部 4 个轻量地区 + NF + 5 档静态
-python3 scripts/build.py --skip-base --cjk all --weights all --vf      # 全部 4 个 CJK 全集 + 5 档 + SC/TC VF
-python3 scripts/build.py --skip-base --nf --cjk all --weights all      # 全部 4 个 CJK 全集 + NF + 5 档静态
+python3 scripts/build.py --skip-base --region all --weights all --vf   # 全部 4 个轻量地区 + 10 档 + SC/TC VF
+python3 scripts/build.py --skip-base --nf --region all --weights all # 全部 4 个轻量地区 + NF + 10 档静态
+python3 scripts/build.py --skip-base --cjk all --weights all --vf      # 全部 4 个 CJK 全集 + 10 档 + SC/TC VF
+python3 scripts/build.py --skip-base --nf --cjk all --weights all      # 全部 4 个 CJK 全集 + NF + 10 档静态
 python3 scripts/build.py --all --no-woff2                            # 一键构建并打包全部 17 个 Release ZIP
 
 # 单独调用子脚本：CJK 轻量版 / 全集版 / Nerd Font 版
