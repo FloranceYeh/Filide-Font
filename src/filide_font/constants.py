@@ -46,6 +46,7 @@ def is_upright_in_italic(codepoint: int) -> bool:
         or 0xE0B0 <= codepoint <= 0xE0BF   # Powerline & Powerline Extra dividers
         or 0xEE00 <= codepoint <= 0xEE05   # Fira Code progress bar segments
         or 0x3000 <= codepoint <= 0x303F   # CJK punctuation stays upright
+        or codepoint == 0x30FB             # Katakana middle dot ・
     )
 
 
@@ -53,6 +54,7 @@ def is_fullwidth(codepoint: int) -> bool:
     """Return True for double-width (2-cell / 1200 units) fullwidth & CJK punctuation."""
     return (
         0x3000 <= codepoint <= 0x303F
+        or codepoint == 0x30FB
         or 0xFF01 <= codepoint <= 0xFF60
         or 0xFFE0 <= codepoint <= 0xFFE6
     )
