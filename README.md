@@ -2,7 +2,7 @@
 
 ![Filide Font Hero Banner](images/hero-banner.png)
 
-**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），参考 Fira Code 的编程连字与 Console UI 体系设计，提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）**，并内置真实的 OpenType `GSUB`（VF `38` 项 / 静态 `37` 项特性：`calt`、`liga`、`rvrn`、`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`）连字、手写斜体（Cursive Italic）、字母连字、无限链式延伸与 **2× 双倍宽度全角字符 / 中文标点**。
+**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `38` 项 / 静态 `37` 项）。
 
 ## 视觉预览
 
@@ -50,7 +50,7 @@ FilideFont/
 │   ├── export_showcase_tokens.mjs   # （可选）从 HTML 导出 token 数据
 │   ├── build.py                     # 构建 VF、8 个静态字重（TTF/WOFF2）及 JSON 元数据
 │   ├── verify.py                    # 自动化校验（版本、步宽、全角 2×、gvar、WOFF2、字符块与 HTML 同步）
-│   ├── build_cjk.py                 # 构建 SC / TC / JP / KR 独立 2:1 CJK 版本（支持 --no-trim-stubs）
+│   ├── build_cjk.py                 # 构建 SC / TC / JP / KR 轻量版与 CJK 全集版（支持 --variant all / all-full、--no-trim-stubs）
 │   ├── rhr_trim.py                  # Resource Han Rounded 横/竖底部 U 形短脚齐平裁剪（JP / KR）
 │   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   └── package.py                   # 分目录打包发布压缩包 FilideFont-package.zip
@@ -59,9 +59,10 @@ FilideFont/
 │   ├── FilideFont-Regular.{ttf,woff2}
 │   ├── FilideFont-Italic.{ttf,woff2}
 │   ├── weights/
-│   │   ├── ttf/                 # 8 个静态字重 TTF（Light..Bold + Italic）
-│   │   └── woff2/               # 8 个静态字重 WOFF2（网页字体）
-│   └── {sc,tc,jp,kr}/           # 独立 2:1 CJK 版本（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
+│   │   ├── ttf/                     # 8 个静态字重 TTF（Light..Bold + Italic）
+│   │   └── woff2/                   # 8 个静态字重 WOFF2（网页字体）
+│   ├── {sc,tc,jp,kr}/               # 轻量地区版（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
+│   └── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 └── src/filide_font/
     ├── constants.py                 # 网格、线宽、基线、中线 YC、is_fullwidth() 与版本常量
     ├── geometry.py                  # 圆弧、圆角描边布尔合并、FILL 多边形与 SVG 工具
@@ -125,6 +126,13 @@ FilideFont/
 
 ## 字形与连字设计亮点
 
+- **核心设计：符号无限连字（`_` / `-` / `=` / `~` 链，`109` 个 `calt` 模块化切片）**：基于单格 `12w`（`advance = 600`）切片与 OpenType `calt` 上下文替换，支持任意长度的连续延伸与多符号混连：
+  - **`_` 链（基线单轨 `y = 19.6`）**：任意长度的 `_____` 无缝连接，并支持与 `|`、`/`、`\` 自由混连（如 `_|_`、`_/_`、`__\__`），横线通过交点计算精准停靠在竖/斜笔画处。
+  - **`-` 链（中线单轨 `YC`）**：任意长度的 `-----` 无缝连接，支持与 `<`、`>`、`|`、`+`、`/`、`\`、`~` 组合（如 `----->`、`<----->`、`--|-->`、`--~--`），并通过平滑过渡切片（`tilde_h_to_wave` / `tilde_h_from_wave`）实现直轨与波浪的零斜率衔接。
+  - **`=` 链（双平行轨 `YC ± 2.2`）**：`4` 个及以上 `====` 切换为任意长度的连续双横线长链（精确 `3` 字符 `===` 保留三条平行横线），支持与 `<`、`>`、`|`、`+`、`/`、`\`、`:`、`!`、`#` 组合，并提供双轨喇叭口展开端点（如 `==>`、`<<==`、`===<<==`、`==>>===`）。
+  - **`~` 链（连续正弦波 `amp = 2.0`）**：任意长度的 `~~~~~` 以单格整周期零相位无缝衔接，支持与 `<`、`>`、`|`、`+`、`/`、`\` 组合及 `~@` / `@~` 的 `0.75` 周期切线连接；交接处采用余弦/正弦 C¹ 缓入缓出（窄跨度自动缩放振幅），消除尖折与挤出的半格小弧线。
+  - **辅助 `#` 链**：`#####` 等任意长度连续延伸，每格保留双横轨与一条斜杠。
+
 - **纯正圆弧与克制笔画**：曲线与勾部均使用等半径圆弧或平滑三次贝塞尔曲线；取消 `I` 的衬线，采用单层 `a` 与柔和弧勾的 `i`/`j`/`l`/`t`；`S`/`s`/`$` 采用上小下大的平衡双圆比例。
 - **手写斜体与字母连字（默认开启）**：
   - **`20` 个手写斜体小写字母**：`abdfhijklmnpqrtuvwxy`（在静态 Italic 与 VF `slnt -10..-5` 下默认生效）。
@@ -136,7 +144,7 @@ FilideFont/
   - `->~`、`~<-`、`~~~>-`、`-~~~>-` 按整段归一化进度施加平滑衰减包络（`env = 1 - u^2.8`）；
   - `_/`、`/_`、`_\` 等跨轨道混连通过解析交点函数 `xAtY(y)` 计算准确停靠点，避免横线突出斜杠。
 - **147 个基础编程连字**（2 字符 79 个 / 3 字符 62 个 / 4 字符 6 个）：
-  - **2 字符（79 个）**：`!!`、`!=`、`!~`、`#!`、`##`、`#(`、`#)`、`#:`、`#=`、`#?`、`#[`、`#_`、`#{`、`$>`、`%%`、`&&`、`(#`、`({`、`**`、`*/`、`*=`、`*>`、`++`、`+=`、`+>`、`--`、`-=`、`->`、`-|`、`.-`、`..`、`.=`、`/*`、`//`、`/=`、`/>`、`/\`、`::`、`:<`、`:=`、`:>`、`;;`、`<$`、`<*`、`<+`、`<-`、`</`、`<:`、`<<`、`<=`、`<>`、`<|`、`<~`、`==`、`=>`、`=~`、`>:`、`>=`、`>>`、`?.`、`??`、`[|`、`\/`、`\\`、`]#`、`^=`、`__`、`{|`、`|-`、`|=`、`|>`、`|]`、`||`、`|}`、`})`、`~-`、`~>`、`~@`、`~~`
+  - **2 字符（79 个）**：`!!`、`!=`、`!~`、`#!`、`##`、`#(`、`#)`、`#:`、`#=`、`#?`、`#[`、`#_`、`#{`、`$>`、`%%`、`&&`、`(#`、`({`、`**`、`*/`、`*=`、`*>`、`++`、`+=`、`+>`、`--`、`-=`、`->`、`-|`、`.-`、`..`、`.=`、`/*`、`//`、`/>`、`/=`、`/\`、`::`、`:<`、`:=`、`:>`、`;;`、`<$`、`<*`、`<+`、`<-`、`</`、`<:`、`<<`、`<=`、`<>`、`<|`、`<~`、`==`、`=>`、`=~`、`>:`、`>=`、`>>`、`?.`、`??`、`[|`、`\/`、`\\`、`]#`、`^=`、`__`、`{|`、`|-`、`|=`、`|>`、`|]`、`||`、`|}`、`})`、`~-`、`~>`、`~@`、`~~`
   - **3 字符（62 个）**：`!==`、`###`、`#_(`、`#{}`、`&&&`、`***`、`+++`、`---`、`-->`、`->>`、`-|>`、`...`、`..<`、`..=`、`///`、`:::`、`::<`、`::=`、`::>`、`:<:`、`<$>`、`<*>`、`<+>`、`<--`、`<->`、`</>`、`<::`、`<:<`、`<<-`、`<<<`、`<<=`、`<=<`、`<==`、`<=>`、`<|-`、`<|>`、`<||`、`<~>`、`=!=`、`=/=`、`=:=`、`=<<`、`=<=`、`==<`、`===`、`==>`、`=>=`、`=>>`、`>::`、`>:>`、`>==`、`>=>`、`>>=`、`>>>`、`___`、`_|_`、`www`、`||-`、`||=`、`||>`、`|||`、`~~>`
   - **4 字符（6 个）**：`####`、`<!--`、`<<==`、`<|||`、`==>>`、`|||>`
   - **特殊保留**：精确 3 个等号 `===` 保持三条平行横线，4 个及以上 `====` 才会切换为连续双横线长链；`~/` 与 `\~` 保留拆分以避免误连文件路径和转义符。
@@ -191,22 +199,45 @@ em.oblique {
 
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1010` 个字符与 `37` 项 OpenType `GSUB` 特性：
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1010` 个字符与 `37` 项 OpenType `GSUB` 特性。
 
-| 版本 | 上游圆体来源（字重 ~350） | 默认字符集 | 字形总数 | TTF / WOFF2 | 备注 |
-| :--- | :--- | :--- | ---: | :--- | :--- |
-| **SC** | WenYuan Rounded SC（`wght=350`） | GB2312 | `8,115` | `3.53 MB` / `1.32 MB` | 简体中文 |
-| **TC** | Chiron GoRound TC（`350N`） | Big5 | `14,403` | `7.06 MB` / `2.77 MB` | 繁体中文 |
-| **JP** | Resource Han Rounded JP（`Normal`） | 假名 + Shift_JIS | `7,887` | `3.18 MB` / `1.12 MB` | 默认启用横/竖底脚裁剪（修正 `1,943` 字） |
-| **KR** | Resource Han Rounded KR（`Normal`） | 谚文 + Jamo + KS X 1001 | `17,238` | `5.50 MB` / `1.42 MB` | 默认启用横/竖底脚裁剪（修正 `2,880` 字） |
+### 轻量地区版（`--variant all`）
 
-- **横/竖底部出头齐平（`scripts/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`；`門 / 巾 / 内 / 円 / 月 / 冊 / 用` 与 `厶 / 私 / 公 / 去 / 会 / 云` 等斜笔字形保持原样。
+| 字体名称 | 字符集 | 字形总数 | TTF / WOFF2 | 备注 |
+| :--- | :--- | ---: | :--- | :--- |
+| **Filide Font SC** | GB2312（一/二级汉字） | `8,115` | `3.53 MB` / `1.32 MB` | 简体中文 |
+| **Filide Font TC** | Big5（一/二级汉字） | `14,403` | `7.06 MB` / `2.77 MB` | 繁体中文 |
+| **Filide Font JP** | 平/片假名 + Shift_JIS（一/二级汉字） | `7,887` | `3.18 MB` / `1.12 MB` | 日文（裁剪短脚 `1,943` 字） |
+| **Filide Font KR** | 谚文 + 兼容 Jamo + KS X 1001 汉字 | `17,238` | `5.50 MB` / `1.42 MB` | 韩文（裁剪短脚 `2,880` 字） |
+
+### CJK 全集版（`--variant all-full`）
+
+全集版提取上游字体在 **CJK 统一表意文字基本区**（`U+4E00`–`U+9FFF`）、**平/片假名**（`U+3041`–`U+3096`、`U+30A1`–`U+30FE`）、**谚文兼容字母**（`U+3131`–`U+318E`）与**谚文音节**（`U+AC00`–`U+D7A3`）内的全部可用字形：
+
+| 字体名称 | 区域字形标准 | 字形总数 | TTF / WOFF2 | 备注 |
+| :--- | :--- | ---: | :--- | :--- |
+| **Filide Font CJK SC** | 简体中文标准 | `22,523` | `12.05 MB` / `4.19 MB` | 全集汉字 + 假名（不含谚文） |
+| **Filide Font CJK TC** | 繁体中文标准 | `33,789` | `14.82 MB` / `5.09 MB` | 全集汉字 + 假名 + 谚文 |
+| **Filide Font CJK JP** | 日文标准 | `14,371` | `6.30 MB` / `2.17 MB` | 全集可用汉字 + 假名（裁剪短脚 `3,982` 字） |
+| **Filide Font CJK KR** | 韩文标准 | `20,936` | `7.23 MB` / `2.02 MB` | 全集可用汉字 + 谚文（裁剪短脚 `3,971` 字） |
+
+### CJK 字符集与上游字体来源
+
+- **SC / CJK SC**：源自 [WenYuanFonts](https://github.com/takushun-wu/WenYuanFonts) 的 `WenYuan Rounded SC`（可变字体 `WenYuanRoundedSCVF.ttf`，实例化 `wght=350`）。
+- **TC / CJK TC**：源自 [chiron-go-round-tc](https://github.com/chiron-fonts/chiron-go-round-tc) 的 `Chiron GoRound TC`（`v1.012` 静态字重 `ChironGoRoundTC-350N.ttf`）。
+- **JP / CJK JP**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded JP`（`v0.990` `ResourceHanRoundedJP-Normal.ttf`）。
+- **KR / CJK KR**：源自 [Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded) 的 `Resource Han Rounded KR`（`v0.990` `ResourceHanRoundedKR-Normal.ttf`）。
+- **横/竖底部出头齐平（`scripts/rhr_trim.py`）**：针对 JP / KR 默认将 `口、日、目、国、田、西、白、回、四、甲、申、由、高、明、時` 等矩形框与中竖贯穿字的底部 U 形短脚收齐成平滑圆角，并同步更新 `hmtx` 左边界 `lsb`。
 
 ```bash
-# 构建指定地区或全部 CJK 版本（需预先准备好对应源字体）
+# 构建轻量地区版（需预先准备好对应源字体）
 python3 scripts/build_cjk.py --variant jp
 python3 scripts/build_cjk.py --variant kr
 python3 scripts/build_cjk.py --variant all
+
+# 构建 CJK 全集版（Filide Font CJK SC / TC / JP / KR）
+python3 scripts/build_cjk.py --variant cjk-sc
+python3 scripts/build_cjk.py --variant all-full
 
 # 如需保留 Resource Han Rounded 原始底脚出头
 python3 scripts/build_cjk.py --variant jp --no-trim-stubs
@@ -233,10 +264,10 @@ python3 scripts/build.py
 python3 scripts/verify.py
 
 # 3. 分目录打包到 dist/FilideFont-package.zip
-#    内部结构: fonts/variable/、fonts/static/{ttf,woff2}/、source/
+#    内部结构: fonts/variable/、fonts/static/{ttf,woff2}/、fonts/cjk/{sc,tc,jp,kr}/、fonts/cjk-full/cjk-{sc,tc,jp,kr}/、source/
 python3 scripts/package.py
 
-# 4. 直接从 dist/ 编译好的 TTF 重新渲染五张 2× Retina 高清展示图
+# 4. 直接从 dist/ 编译好的 TTF 重新渲染六张 2× Retina 高清展示图
 python3 scripts/render_readme_images.py
 ```
 
@@ -249,6 +280,30 @@ python3 scripts/render_readme_images.py
 - 内置 **OpenType 特性** 交互开关栏（`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`），实时渲染真实变体字形轮廓，并支持 **重置** 与一键 **复制 CSS**（`font-feature-settings`）。
 - 支持按 **全角 / Console UI / 制表符 / 扩展符号 / 希腊 / 上下标 / Braille** 等分类快速筛选；点击任意字符或连字卡片可打开放大检查器（全角字符自动以 `2×` viewBox 渲染），并支持复制或下载单字 SVG。
 
-## 许可证
+## 许可证与上游声明
 
-Filide Font 按 SIL Open Font License, Version 1.1（OFL-1.1）授权，保留字体名称为 "Filide Font"。许可证全文见 [LICENSE](LICENSE)。
+**Filide Font**（含基础拉丁/符号版及各 CJK 衍生版本）均按 **SIL Open Font License, Version 1.1（OFL-1.1）** 授权分发。
+
+- **Filide Font**  
+  Copyright (c) 2026, FloranceYeh (`https://github.com/FloranceYeh/Filide-Font`), with Reserved Font Name `"Filide Font"`.  
+  许可证全文见 [LICENSE](LICENSE)。
+
+### 上游 CJK 字体版权与许可声明
+
+各 CJK 衍生版本（`Filide Font SC / TC / JP / KR` 及 `Filide Font CJK SC / TC / JP / KR`）在构建时从以下开源字体提取并重新缩放/对齐部分 CJK 字形，均严格遵循 **SIL Open Font License, Version 1.1** 继续分发，且**未使用任何上游保留字体名称（Reserved Font Name）**：
+
+- **WenYuan Rounded SC**（用于 `SC` / `CJK SC`）  
+  Copyright (c) 2024-2026, Takushun Wu (`https://github.com/takushun-wu/`), with Reserved Font Name `'WenYuan Rounded'`, `'文源圆体'`.  
+  This font set contains glyphs from other fonts, the original authors of which own the copyright of the corresponding glyphs.  
+  Licensed under the SIL Open Font License, Version 1.1. 来源仓库：[takushun-wu/WenYuanFonts](https://github.com/takushun-wu/WenYuanFonts)
+
+- **Chiron GoRound TC**（用于 `TC` / `CJK TC`）  
+  Copyright 2024-2026 Tamcy / The Chiron GoRound TC Project Authors (`https://github.com/chiron-fonts/chiron-go-round-tc`).  
+  Portions © 2014-2025 Adobe (`http://www.adobe.com/`), with Reserved Font Name `'Source'`.  
+  Licensed under the SIL Open Font License, Version 1.1. 来源仓库：[chiron-fonts/chiron-go-round-tc](https://github.com/chiron-fonts/chiron-go-round-tc)
+
+- **Resource Han Rounded JP / KR**（用于 `JP` / `CJK JP` / `KR` / `CJK KR`）  
+  Copyright © 2018—2019 Cyano Hao. Portions © 2014, 2015, 2018 Adobe (`http://www.adobe.com/`), with Reserved Font Name `'Source'`.  
+  字体软件按 SIL Open Font License, Version 1.1 授权（上游仓库构建脚本按 MIT License 授权）。来源仓库：[CyanoHao/Resource-Han-Rounded](https://github.com/CyanoHao/Resource-Han-Rounded)
+
+> 根据 SIL OFL-1.1 第 2、3、5 条，上述任何修改/衍生字体不得单独出售，分发时须保留对应版权与许可声明，且不得将上游作者名称用于宣传或背书。
