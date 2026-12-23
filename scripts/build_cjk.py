@@ -21,6 +21,8 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
+from rhr_trim import trim_font_hv_stubs
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE_TTF = ROOT / "dist" / "FilideFont-Regular.ttf"
 
@@ -59,6 +61,7 @@ VARIANTS = {
         "default_charset": "jis",
         "wght": 350,
         "codepage_bit": 17,  # JIS/Japan
+        "trim_hv_stubs": True,
         "out": ROOT / "dist" / "jp" / "FilideFontJP-Regular.ttf",
     },
     "kr": {
@@ -69,6 +72,7 @@ VARIANTS = {
         "default_charset": "korean",
         "wght": 350,
         "codepage_bit": 19,  # Korean Wansung
+        "trim_hv_stubs": True,
         "out": ROOT / "dist" / "kr" / "FilideFontKR-Regular.ttf",
     },
 }
@@ -190,6 +194,7 @@ def build_variant(
     dy: float = DEFAULT_DY,
     charset: str | None = None,
     make_woff2: bool = True,
+    trim_stubs: bool = True,
 ) -> None:
     cfg = VARIANTS[variant]
     src_path = cjk_font_path or cfg["source"]
@@ -231,6 +236,10 @@ def build_variant(
         cjk = instantiateVariableFont(cjk, inst_loc, inplace=True)
     else:
         print(f"[build_{variant}] Using static source font directly ({src_path.name})")
+
+    if trim_stubs and cfg.get("trim_hv_stubs"):
+        trimmed = trim_font_hv_stubs(cjk)
+        print(f"[build_{variant}] Trimmed bottom H/V U-stubs on {trimmed} glyphs")
 
     cjk_cmap = cjk.getBestCmap()
     cjk_gs = cjk.getGlyphSet()
@@ -304,6 +313,7 @@ def main() -> None:
     ap.add_argument("--dy", type=float, default=DEFAULT_DY)
     ap.add_argument("--charset", choices=["gb2312", "big5", "jis", "korean", "full"], default=None)
     ap.add_argument("--no-woff2", action="store_true")
+    ap.add_argument("--no-trim-stubs", action="store_true", help="Skip H/V bottom stub trimming for JP/KR")
     args = ap.parse_args()
 
     targets = ["sc", "tc", "jp", "kr"] if args.variant == "all" else [args.variant]
@@ -318,6 +328,7 @@ def main() -> None:
             dy=args.dy,
             charset=args.charset if len(targets) == 1 else None,
             make_woff2=not args.no_woff2,
+            trim_stubs=not args.no_trim_stubs,
         )
 
 
