@@ -53,9 +53,91 @@ jobs:
           python scripts/build_cjk.py --variant all
           python scripts/build_cjk.py --variant all-full
 
+      - name: Generate Release Notes & Download Guide
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PYEOF'
+          import os
+          from pathlib import Path
+          from fontTools.ttLib import TTFont
+
+          tag = os.environ["TAG"]
+          repo = os.environ["REPO"]
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+
+          def glyph_count(path: str) -> str:
+              return f"{len(TTFont(path).getGlyphOrder()):,}"
+
+          reg = TTFont("dist/FilideFont-Regular.ttf")
+          base_cmap = len(reg.getBestCmap())
+          gsub_feats = len(reg["GSUB"].table.FeatureList.FeatureRecord) if "GSUB" in reg else 0
+
+          cjk_sc_n = glyph_count("dist/cjk-sc/FilideFontCJKSC-Regular.ttf")
+          cjk_tc_n = glyph_count("dist/cjk-tc/FilideFontCJKTC-Regular.ttf")
+          cjk_jp_n = glyph_count("dist/cjk-jp/FilideFontCJKJP-Regular.ttf")
+          cjk_kr_n = glyph_count("dist/cjk-kr/FilideFontCJKKR-Regular.ttf")
+
+          body = f"""## 下载导航（Download Guide）
+
+          不知道下哪个？**写代码推荐先装基础版可变字体 `FilideFont-VF.ttf`**；如果需要内置 2:1 中日韩等宽字形，按地区选下面的 **CJK 轻量版**（体积小、加载快）或 **CJK 全集版**（覆盖更全）。
+
+          ### 1. 基础版 · 可变字体（推荐）
+          包含 `wght`（300–700）× `slnt`（-10–0），默认在斜体区间启用手写斜体与字母连字。
+
+          | 适用场景 | TTF（桌面安装） | WOFF2（网页嵌入） |
+          | :--- | :--- | :--- |
+          | **Filide Font VF** | [FilideFont-VF.ttf]({base}/FilideFont-VF.ttf) | [FilideFont-VF.woff2]({base}/FilideFont-VF.woff2) |
+
+          ### 2. 基础版 · 8 个静态字重
+          适合不支持可变字体的旧版软件或终端环境。
+
+          | 字重 | TTF | WOFF2 |
+          | :--- | :--- | :--- |
+          | Light | [FilideFont-Light.ttf]({base}/FilideFont-Light.ttf) | [FilideFont-Light.woff2]({base}/FilideFont-Light.woff2) |
+          | Regular | [FilideFont-Regular.ttf]({base}/FilideFont-Regular.ttf) | [FilideFont-Regular.woff2]({base}/FilideFont-Regular.woff2) |
+          | Medium | [FilideFont-Medium.ttf]({base}/FilideFont-Medium.ttf) | [FilideFont-Medium.woff2]({base}/FilideFont-Medium.woff2) |
+          | SemiBold | [FilideFont-SemiBold.ttf]({base}/FilideFont-SemiBold.ttf) | [FilideFont-SemiBold.woff2]({base}/FilideFont-SemiBold.woff2) |
+          | Bold | [FilideFont-Bold.ttf]({base}/FilideFont-Bold.ttf) | [FilideFont-Bold.woff2]({base}/FilideFont-Bold.woff2) |
+          | LightItalic | [FilideFont-LightItalic.ttf]({base}/FilideFont-LightItalic.ttf) | [FilideFont-LightItalic.woff2]({base}/FilideFont-LightItalic.woff2) |
+          | Italic | [FilideFont-Italic.ttf]({base}/FilideFont-Italic.ttf) | [FilideFont-Italic.woff2]({base}/FilideFont-Italic.woff2) |
+          | BoldItalic | [FilideFont-BoldItalic.ttf]({base}/FilideFont-BoldItalic.ttf) | [FilideFont-BoldItalic.woff2]({base}/FilideFont-BoldItalic.woff2) |
+
+          ### 3. CJK 2:1 等宽 · 轻量地区版（常用字符集）
+          严格对齐半角 `600` / 全角 `1200` 网格，保留 Filide 全部 `{base_cmap}` 字符与 `{gsub_feats}` 项 OpenType `GSUB` 特性。
+
+          | 地区版本 | 字符集 | TTF | WOFF2 |
+          | :--- | :--- | :--- | :--- |
+          | **Filide Font SC** | GB2312 | [FilideFontSC-Regular.ttf]({base}/FilideFontSC-Regular.ttf) | [FilideFontSC-Regular.woff2]({base}/FilideFontSC-Regular.woff2) |
+          | **Filide Font TC** | Big5 | [FilideFontTC-Regular.ttf]({base}/FilideFontTC-Regular.ttf) | [FilideFontTC-Regular.woff2]({base}/FilideFontTC-Regular.woff2) |
+          | **Filide Font JP** | 假名 + Shift_JIS | [FilideFontJP-Regular.ttf]({base}/FilideFontJP-Regular.ttf) | [FilideFontJP-Regular.woff2]({base}/FilideFontJP-Regular.woff2) |
+          | **Filide Font KR** | 谚文 + Jamo + KS X 1001 | [FilideFontKR-Regular.ttf]({base}/FilideFontKR-Regular.ttf) | [FilideFontKR-Regular.woff2]({base}/FilideFontKR-Regular.woff2) |
+
+          ### 4. CJK 2:1 等宽 · 全集地区版（`U+4E00–U+9FFF` + 假名 + 谚文）
+          适合生僻字或多语混排需求。
+
+          | 地区版本 | 字符覆盖 | TTF | WOFF2 |
+          | :--- | :--- | :--- | :--- |
+          | **Filide Font CJK SC** | {cjk_sc_n} 字形（简体字形标准） | [FilideFontCJKSC-Regular.ttf]({base}/FilideFontCJKSC-Regular.ttf) | [FilideFontCJKSC-Regular.woff2]({base}/FilideFontCJKSC-Regular.woff2) |
+          | **Filide Font CJK TC** | {cjk_tc_n} 字形（繁体字形标准） | [FilideFontCJKTC-Regular.ttf]({base}/FilideFontCJKTC-Regular.ttf) | [FilideFontCJKTC-Regular.woff2]({base}/FilideFontCJKTC-Regular.woff2) |
+          | **Filide Font CJK JP** | {cjk_jp_n} 字形（日文字形标准） | [FilideFontCJKJP-Regular.ttf]({base}/FilideFontCJKJP-Regular.ttf) | [FilideFontCJKJP-Regular.woff2]({base}/FilideFontCJKJP-Regular.woff2) |
+          | **Filide Font CJK KR** | {cjk_kr_n} 字形（韩文字形标准） | [FilideFontCJKKR-Regular.ttf]({base}/FilideFontCJKKR-Regular.ttf) | [FilideFontCJKKR-Regular.woff2]({base}/FilideFontCJKKR-Regular.woff2) |
+
+          ---
+
+          ## 许可证
+          本项目与所有随附字体衍生版均按 [SIL Open Font License 1.1]({base}/LICENSE) 授权分发。
+          """
+
+          Path("/tmp/release-body.md").write_text(body, encoding="utf-8")
+          print(f"Generated /tmp/release-body.md ({base_cmap} base chars, {gsub_feats} GSUB, CJK={cjk_sc_n}/{cjk_tc_n}/{cjk_jp_n}/{cjk_kr_n})")
+          PYEOF
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          body_path: /tmp/release-body.md
           generate_release_notes: true
           files: |
             LICENSE
