@@ -20,10 +20,10 @@ DIST = ROOT / "dist"
 HTML_PATH = ROOT / "filide-font-specimen.html"
 
 CJK_SLOTS = [
-    ("Filide Font SC", DIST / "sc" / "FilideFontSC-Regular.ttf"),
-    ("Filide Font TC", DIST / "tc" / "FilideFontTC-Regular.ttf"),
-    ("Filide Font JP", DIST / "jp" / "FilideFontJP-Regular.ttf"),
-    ("Filide Font KR", DIST / "kr" / "FilideFontKR-Regular.ttf"),
+    ("Filide Font SC", DIST / "sc" / "FilideFontSC-Regular.ttf", DIST / "sc" / "FilideFontSC-VF.ttf"),
+    ("Filide Font TC", DIST / "tc" / "FilideFontTC-Regular.ttf", DIST / "tc" / "FilideFontTC-VF.ttf"),
+    ("Filide Font JP", DIST / "jp" / "FilideFontJP-Regular.ttf", None),
+    ("Filide Font KR", DIST / "kr" / "FilideFontKR-Regular.ttf", None),
 ]
 
 
@@ -44,6 +44,28 @@ def _subset_to_woff2_b64(ttf_path: Path, unicodes: set[int]) -> tuple[str, int]:
     font.flavor = "woff2"
     buf = io.BytesIO()
     font.save(buf)
+    data = buf.getvalue()
+    return base64.b64encode(data).decode("ascii"), len(data)
+
+
+def _subset_cjk_vf_to_woff2_b64(vf_path: Path, unicodes: set[int]) -> tuple[str, int]:
+    """Subset a CJK VF to CJK-only codepoints keeping only continuous wght (300..700)."""
+    from fontTools.subset import Options, Subsetter
+    from fontTools.varLib.instancer import instantiateVariableFont
+
+    cjk_only = {cp for cp in unicodes if cp > 0x7F}
+    ft = TTFont(str(vf_path))
+    opt = Options()
+    opt.layout_features = []
+    opt.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "VORG", "vhea", "vmtx", "VVAR", "gasp"]
+    sub = Subsetter(options=opt)
+    sub.populate(unicodes=cjk_only)
+    sub.subset(ft)
+    if "fvar" in ft and any(a.axisTag == "slnt" for a in ft["fvar"].axes):
+        ft = instantiateVariableFont(ft, {"slnt": 0}, inplace=True)
+    ft.flavor = "woff2"
+    buf = io.BytesIO()
+    ft.save(buf)
     data = buf.getvalue()
     return base64.b64encode(data).decode("ascii"), len(data)
 
@@ -126,8 +148,10 @@ def sync_specimen(update_fonts: bool = True) -> None:
         except ImportError:
             print("SKIP embedded WOFF2 refresh (brotli not installed)")
         else:
-            for family, ttf_path in CJK_SLOTS:
-                if not ttf_path.exists():
+            for family, ttf_path, vf_path in CJK_SLOTS:
+                use_vf = vf_path is not None and vf_path.exists()
+                src_path = vf_path if use_vf else ttf_path
+                if not src_path.exists():
                     continue
                 pat = re.compile(
                     rf'(font-family:\s*"{re.escape(family)}";\s*src:\s*url\("data:font/woff2;base64,)([^"]+)(")',
@@ -138,11 +162,26 @@ def sync_specimen(update_fonts: bool = True) -> None:
                 old_raw = base64.b64decode(m_f.group(2))
                 old_font = TTFont(io.BytesIO(old_raw))
                 unicodes = set(old_font.getBestCmap().keys())
-                new_b64, size = _subset_to_woff2_b64(ttf_path, unicodes)
+                if use_vf:
+                    new_b64, size = _subset_cjk_vf_to_woff2_b64(src_path, unicodes)
+                    tag = f"{family.split()[-1]}-VF"
+                else:
+                    new_b64, size = _subset_to_woff2_b64(src_path, unicodes)
+                    tag = family.split()[-1]
                 html = html[: m_f.start(2)] + new_b64 + html[m_f.end(2) :]
+                # Keep @font-face font-weight aligned with VF vs static subset
+                fw_target = "300 700" if use_vf else "400"
+                html = re.sub(
+                    rf'(font-family:\s*"{re.escape(family)}";[^}}]*?font-weight:\s*)([^;]+)(;)',
+                    rf'\g<1>{fw_target}\g<3>',
+                    html,
+                    count=1,
+                    flags=re.S,
+                )
                 loc_key = family.split()[-1].lower()
+                # Preserve full subset char list even when VF embeds CJK-only
                 subset_chars[loc_key] = "".join(chr(cp) for cp in sorted(unicodes))
-                refreshed_fonts.append(f"{family.split()[-1]}:{size/1024:.1f}KB")
+                refreshed_fonts.append(f"{tag}:{size/1024:.1f}KB")
             m_cs = re.search(r"const CJK_SUBSET_CHARS = (\{.*?\});", html, flags=re.S)
             if m_cs and subset_chars:
                 html = (
