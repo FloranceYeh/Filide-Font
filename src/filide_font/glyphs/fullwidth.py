@@ -91,12 +91,15 @@ def build(base_glyphs):
         [(5.0, 18.4), (14.0, 18.4), (14.0, 3.6), (9.8, 3.6), (9.8, 14.4), (5.0, 14.4), (5.0, 18.4)],
     ]
 
-    # Lenticular brackets 【 】 (authentic WenYuan silhouette: straight outer wall + concave bowed inner curve)
+    # Lenticular brackets 【 】 (WenYuan silhouette: rounded outer corners + sharp inner tips + concave inner curve)
+    _lr = 1.4
     _l_pts = (
-        [(15.2, 2.5), (21.0, 2.5)]
+        _quad((15.2, 2.5 + _lr), (15.2, 2.5), (15.2 + _lr, 2.5), 8)
+        + [(21.0, 2.5)]
         + _quad((21.0, 2.5), (17.5, 6.2), (17.5, 11.5), 14)[1:]
         + _quad((17.5, 11.5), (17.5, 16.8), (21.0, 20.5), 14)[1:]
-        + [(15.2, 20.5)]
+        + [(15.2 + _lr, 20.5)]
+        + _quad((15.2 + _lr, 20.5), (15.2, 20.5), (15.2, 20.5 - _lr), 8)[1:]
     )
     fw["\u3010"] = [("FILL", _l_pts)]
     fw["\u3011"] = [("FILL", [(24.0 - x, y) for x, y in reversed(_l_pts)])]
@@ -105,20 +108,25 @@ def build(base_glyphs):
     fw["\u3014"] = [[(17.5, 3.6), (12.2, 5.4), (12.2, 16.6), (17.5, 18.4)]]
     fw["\u3015"] = [[(6.5, 3.6), (11.8, 5.4), (11.8, 16.6), (6.5, 18.4)]]
 
-    # White lenticular brackets 〖 〗 (hollow double-walled silhouette matching WenYuan)
-    _wl_curve_out = (
-        _quad((21.0, 2.5), (17.5, 6.2), (17.5, 11.5), 14)
-        + _quad((17.5, 11.5), (17.5, 16.8), (21.0, 20.5), 14)[1:]
+    # White lenticular brackets 〖 〗 (single-winding top/bottom halves for clean hollow interior matching WenYuan)
+    _wt = 0.72  # uniform thin wall matching WenYuan
+    _wlr_in = max(0.35, _lr - _wt)
+    _wx0, _wx1 = 14.6, 21.2
+    _wy0, _wym, _wy1 = 2.5, 11.5, 20.5
+    _w_top = (
+        [(_wx0, _wym + 0.02)]
+        + _quad((_wx0, _wy0 + _lr), (_wx0, _wy0), (_wx0 + _lr, _wy0), 8)
+        + [(_wx1, _wy0)]
+        + _quad((_wx1, _wy0), (17.4, 6.2), (17.4, _wym + 0.02), 14)[1:]
+        + [(16.68, _wym + 0.02)]
+        + _quad((16.68, _wym + 0.02), (16.68, 6.45), (19.65, _wy0 + _wt), 14)[1:]
+        + list(reversed(_quad((_wx0 + _wt, _wy0 + _wt + _wlr_in), (_wx0 + _wt, _wy0 + _wt), (_wx0 + _wt + _wlr_in, _wy0 + _wt), 8)))
+        + [(_wx0 + _wt, _wym + 0.02)]
     )
-    _wl_curve_in = (
-        _quad((19.7, 3.6), (16.4, 6.6), (16.4, 11.5), 14)
-        + _quad((16.4, 11.5), (16.4, 16.4), (19.7, 19.4), 14)[1:]
-    )
+    _w_bot = [(x, 2.0 * _wym - y) for x, y in reversed(_w_top)]
     _wl_parts = [
-        ("FILL", [(15.2, 2.5), (16.3, 2.5), (16.3, 20.5), (15.2, 20.5)]),
-        ("FILL", [(15.2, 2.5), (21.0, 2.5), (21.0, 3.6), (15.2, 3.6)]),
-        ("FILL", [(15.2, 19.4), (21.0, 19.4), (21.0, 20.5), (15.2, 20.5)]),
-        ("FILL", _wl_curve_out + list(reversed(_wl_curve_in))),
+        ("FILL", _w_top),
+        ("FILL", _w_bot),
     ]
     fw["\u3016"] = _wl_parts
     fw["\u3017"] = [("FILL", [(24.0 - x, y) for x, y in reversed(pts)]) for _, pts in _wl_parts]
