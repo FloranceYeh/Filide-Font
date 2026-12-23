@@ -846,9 +846,254 @@ def make_charset():
     print(f"OK: {p} ({p.stat().st_size} bytes)")
 
 
+
+# ---------------- 6. CJK 2:1 Monospace Editions Showcase (2560 x 1460, 2x Retina) ----------------
+def make_cjk():
+    editions = [
+        (
+            "SC  ·  FILIDE FONT SC",
+            "WenYuan Rounded SC (wght 350)  ·  GB2312  ·  8,115 glyphs  ·  1.32 MB woff2",
+            ROOT / "dist" / "sc" / "FilideFontSC-Regular.ttf",
+            "#38bdf8",
+            "#bae6fd",
+            "你好世界，圆角等宽编程字体。永和九年岁在癸丑「简体」【中文】",
+            "口日目国田西白甲申高明时   一二三四五六七八九十   ，。、；：！？・",
+        ),
+        (
+            "TC  ·  FILIDE FONT TC",
+            "Chiron GoRound TC (350N)  ·  Big5  ·  14,403 glyphs  ·  2.77 MB woff2",
+            ROOT / "dist" / "tc" / "FilideFontTC-Regular.ttf",
+            "#34d399",
+            "#a7f3d0",
+            "你好世界，圓角等寬程式字體。永和九年歲在癸丑「繁體」【中文】",
+            "口日目國田西白甲申高明時   壹貳參肆伍陸柒捌玖拾   ，。、；：！？・",
+        ),
+        (
+            "JP  ·  FILIDE FONT JP",
+            "Resource Han Rounded JP (H/V trimmed)  ·  JIS  ·  7,887 glyphs  ·  1.12 MB woff2",
+            ROOT / "dist" / "jp" / "FilideFontJP-Regular.ttf",
+            "#fbbf24",
+            "#fde68a",
+            "こんにちは、丸ゴシック等幅書体。吾輩は猫である「日本語」【仮名】",
+            "あいうえお かきくけこ   アイウエオ カキクケコ   口日目国田高明時",
+        ),
+        (
+            "KR  ·  FILIDE FONT KR",
+            "Resource Han Rounded KR (H/V trimmed)  ·  Korean  ·  17,238 glyphs  ·  1.42 MB woff2",
+            ROOT / "dist" / "kr" / "FilideFontKR-Regular.ttf",
+            "#c084fc",
+            "#e9d5ff",
+            "안녕하세요, 둥근 고정폭 서체. 가나다라마바사아자차카타파하【한국어】",
+            "가나다라마 바사아자차   고동둥근문자글꼴정렬   口日目國田高明時",
+        ),
+    ]
+    if not all(e[2].exists() for e in editions):
+        print("SKIP: cjk-showcase.png (dist/{sc,tc,jp,kr} TTFs missing)")
+        return
+
+    W, H = 2560, 1460
+    img = Image.new("RGBA", (W, H), hex_rgba("#0f172a"))
+    grid_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(grid_layer)
+    for gx in range(0, W, 80):
+        gdraw.line([(gx, 0), (gx, H)], fill=(148, 163, 184, 16), width=1)
+    for gy in range(0, H, 80):
+        gdraw.line([(0, gy), (W, gy)], fill=(148, 163, 184, 16), width=1)
+    img = Image.alpha_composite(img, grid_layer)
+    draw = ImageDraw.Draw(img)
+
+    f_title = find_font(SANS_BOLD_CANDIDATES, 44)
+    f_sub = find_font(SANS_CANDIDATES, 24)
+    f_tag = find_font(SANS_BOLD_CANDIDATES, 22)
+    f_sec = find_font(SANS_BOLD_CANDIDATES, 22)
+    f_meta = find_font(MONO_CANDIDATES, 19)
+
+    pad_x = 80
+    draw.text((pad_x, 50), "CJK 2:1 Monospace Editions", fill=hex_rgba("#f8fafc"), font=f_title)
+    draw.text((pad_x, 108), "Filide Font paired with rounded SC / TC / JP / KR glyphs on a strict 1200 / 600 grid (pure CJK showcase)", fill=hex_rgba("#94a3b8"), font=f_sub)
+    tag = f"v{VERSION}  ·  4 Regions  ·  2:1 Grid"
+    tw = int(draw.textlength(tag, font=f_tag))
+    draw.rounded_rectangle((W - pad_x - tw - 52, 62, W - pad_x, 118), radius=28, fill=hex_rgba("#1e1b4b"), outline=hex_rgba("#6366f1", 150), width=2)
+    draw.text((W - pad_x - tw - 26, 76), tag, fill=hex_rgba("#c7d2fe"), font=f_tag)
+    draw.line([(pad_x, 152), (W - pad_x, 152)], fill=hex_rgba("#334155"), width=2)
+
+    y_top = 182
+    card_h = 282
+    gap = 26
+    for i, (label, meta, ttf_path, accent, sub_col, line1, line2) in enumerate(editions):
+        y1 = y_top + i * (card_h + gap)
+        y2 = y1 + card_h
+        x1, x2 = pad_x, W - pad_x
+
+        draw.rounded_rectangle((x1, y1, x2, y2), radius=28, fill=hex_rgba("#111827"), outline=hex_rgba("#334155"), width=2)
+        draw.rounded_rectangle((x1 + 32, y1 + 26, x1 + 50, y1 + 44), radius=4, fill=hex_rgba(accent))
+        draw.text((x1 + 64, y1 + 20), label, fill=hex_rgba("#e2e8f0"), font=f_sec)
+        mw = draw.textlength(meta, font=f_meta)
+        draw.text((x2 - 36 - mw, y1 + 23), meta, fill=hex_rgba("#94a3b8"), font=f_meta)
+
+        # Inner sample box
+        ix1, iy1, ix2, iy2 = x1 + 28, y1 + 68, x2 - 28, y2 - 24
+        draw.rounded_rectangle((ix1, iy1, ix2, iy2), radius=20, fill=hex_rgba("#0b1222"), outline=hex_rgba("#1e293b"), width=2)
+
+        f_main = ImageFont.truetype(str(ttf_path), 56)
+        f_sub_cjk = ImageFont.truetype(str(ttf_path), 46)
+        draw.text((ix1 + 36, iy1 + 24), line1, fill=hex_rgba("#f8fafc"), font=f_main)
+        draw.line([(ix1 + 32, iy1 + 104), (ix2 - 32, iy1 + 104)], fill=hex_rgba("#1e293b"), width=2)
+        draw.text((ix1 + 36, iy1 + 122), line2, fill=hex_rgba(sub_col), font=f_sub_cjk)
+
+    out_p = OUT_DIR / "cjk-showcase.png"
+    img.save(out_p)
+    print(f"OK: {out_p} ({out_p.stat().st_size} bytes)")
+
+
+# ---------------- 7. Nerd Font Editions Showcase (2560 x 1460, 2x Retina) ----------------
+def make_nf():
+    nf_ttf = ROOT / "dist" / "nf" / "FilideFontNF-Regular.ttf"
+    nfm_ttf = ROOT / "dist" / "nfm" / "FilideFontNFM-Regular.ttf"
+    if not nf_ttf.exists() or not nfm_ttf.exists():
+        print("SKIP: nf-showcase.png (dist/{nf,nfm} TTFs missing)")
+        return
+
+    W, H = 2560, 1460
+    img = Image.new("RGBA", (W, H), hex_rgba("#0f172a"))
+    grid_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gdraw = ImageDraw.Draw(grid_layer)
+    for gx in range(0, W, 80):
+        gdraw.line([(gx, 0), (gx, H)], fill=(148, 163, 184, 16), width=1)
+    for gy in range(0, H, 80):
+        gdraw.line([(0, gy), (W, gy)], fill=(148, 163, 184, 16), width=1)
+    img = Image.alpha_composite(img, grid_layer)
+    draw = ImageDraw.Draw(img)
+
+    f_title = find_font(SANS_BOLD_CANDIDATES, 44)
+    f_sub = find_font(SANS_CANDIDATES, 24)
+    f_tag = find_font(SANS_BOLD_CANDIDATES, 22)
+    f_sec = find_font(SANS_BOLD_CANDIDATES, 22)
+    f_small = find_font(MONO_CANDIDATES, 17)
+    f_meta = find_font(MONO_CANDIDATES, 19)
+
+    pad_x = 80
+    draw.text((pad_x, 50), "Nerd Font Editions (NF / NFM)", fill=hex_rgba("#f8fafc"), font=f_title)
+    draw.text((pad_x, 108), "Nerd Fonts v3.5.1 symbols merged with all 1,010 original Filide glyphs & 37 GSUB features", fill=hex_rgba("#94a3b8"), font=f_sub)
+    tag = f"v{VERSION}  ·  NF v3.5.1  ·  +10,594 Icons"
+    tw = int(draw.textlength(tag, font=f_tag))
+    draw.rounded_rectangle((W - pad_x - tw - 52, 62, W - pad_x, 118), radius=28, fill=hex_rgba("#1e1b4b"), outline=hex_rgba("#6366f1", 150), width=2)
+    draw.text((W - pad_x - tw - 26, 76), tag, fill=hex_rgba("#c7d2fe"), font=f_tag)
+    draw.line([(pad_x, 152), (W - pad_x, 152)], fill=hex_rgba("#334155"), width=2)
+
+    # Panel A: Icon grid
+    ax1, ay1, ax2, ay2 = pad_x, 182, W - pad_x, 668
+    draw.rounded_rectangle((ax1, ay1, ax2, ay2), radius=28, fill=hex_rgba("#111827"), outline=hex_rgba("#334155"), width=2)
+    draw.rounded_rectangle((ax1 + 32, ay1 + 26, ax1 + 50, ay1 + 44), radius=4, fill=hex_rgba("#38bdf8"))
+    draw.text((ax1 + 64, ay1 + 20), "HIGH-FREQUENCY DEVELOPER ICONS (FILIDE FONT NF  ·  2:1 CELL 1200 / ICON 900)", fill=hex_rgba("#e2e8f0"), font=f_sec)
+
+    icons = [
+        ("folder", 0xF07B, "#38bdf8"), ("open", 0xF07C, "#38bdf8"), ("branch", 0xE725, "#fb923c"), ("commit", 0xF417, "#fb923c"),
+        ("lock", 0xF023, "#fbbf24"), ("gear", 0xF013, "#cbd5e1"), ("search", 0xF002, "#cbd5e1"), ("term", 0xF120, "#34d399"),
+        ("warn", 0xF071, "#fbbf24"), ("check", 0xF00C, "#34d399"), ("clock", 0xF017, "#94a3b8"), ("cloud", 0xF0C2, "#7dd3fc"),
+        ("star", 0xF005, "#fbbf24"), ("fire", 0xF06D, "#fb7185"), ("bug", 0xF188, "#f43f5e"), ("db", 0xF1C0, "#818cf8"),
+        ("python", 0xE73C, "#facc15"), ("rust", 0xE7A8, "#fb923c"), ("js", 0xE74E, "#fde047"), ("ts", 0xE628, "#38bdf8"),
+        ("go", 0xE627, "#22d3ee"), ("docker", 0xF308, "#38bdf8"), ("linux", 0xF17C, "#e2e8f0"), ("github", 0xF09B, "#e2e8f0"),
+        ("arch", 0xF303, "#38bdf8"), ("apple", 0xF179, "#e2e8f0"), ("vim", 0xE62B, "#34d399"), ("node", 0xE718, "#4ade80"),
+        ("file", 0xF15B, "#cbd5e1"), ("code", 0xF121, "#a5b4fc"), ("link", 0xF0C1, "#7dd3fc"), ("bolt", 0xF0E7, "#fbbf24"),
+    ]
+    f_icon = ImageFont.truetype(str(nf_ttf), 56)
+    cols = 16
+    c_gap = 14
+    r_gap = 16
+    inner_w = ax2 - ax1 - 64
+    cw = (inner_w - c_gap * (cols - 1)) / cols
+    ch_h = 176
+    for idx, (name, cp, col) in enumerate(icons):
+        r, c = divmod(idx, cols)
+        cx1 = ax1 + 32 + c * (cw + c_gap)
+        cy1 = ay1 + 78 + r * (ch_h + r_gap)
+        cx_mid = cx1 + cw / 2.0
+        draw.rounded_rectangle((cx1, cy1, cx1 + cw, cy1 + ch_h), radius=18, fill=hex_rgba("#0b1222"), outline=hex_rgba("#1e293b"), width=2)
+        sym = chr(cp)
+        bbox = draw.textbbox((0, 0), sym, font=f_icon)
+        sw, sh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        draw.text((cx_mid - sw / 2.0 - bbox[0], cy1 + 66 - sh / 2.0 - bbox[1]), sym, fill=hex_rgba(col), font=f_icon)
+        lw = draw.textlength(name, font=f_small)
+        draw.text((cx_mid - lw / 2.0, cy1 + 132), name, fill=hex_rgba("#94a3b8"), font=f_small)
+
+    # Bottom dual cards: NF (no space after icons) vs NFM (1 space after icons)
+    card_w = (W - pad_x * 2 - 40) // 2
+    by1, by2 = 702, 1388
+
+    def draw_terminal_card(x1, accent, title_text, badge_text, ttf_path, rows):
+        x2 = x1 + card_w
+        draw.rounded_rectangle((x1, by1, x2, by2), radius=28, fill=hex_rgba("#111827"), outline=hex_rgba("#334155"), width=2)
+        draw.rounded_rectangle((x1 + 32, by1 + 26, x1 + 50, by1 + 44), radius=4, fill=hex_rgba(accent))
+        draw.text((x1 + 64, by1 + 20), title_text, fill=hex_rgba("#e2e8f0"), font=f_sec)
+        bw = draw.textlength(badge_text, font=f_meta)
+        draw.text((x2 - 36 - bw, by1 + 23), badge_text, fill=hex_rgba(accent), font=f_meta)
+
+        ix1, iy1, ix2, iy2 = x1 + 28, by1 + 68, x2 - 28, by2 - 28
+        draw.rounded_rectangle((ix1, iy1, ix2, iy2), radius=20, fill=hex_rgba("#0b1222"), outline=hex_rgba("#1e293b"), width=2)
+        # Mini window dots
+        for d_i, d_col in enumerate(["#ef4444", "#f59e0b", "#10b981"]):
+            cx = ix1 + 30 + d_i * 26
+            cy = iy1 + 28
+            draw.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=hex_rgba(d_col))
+        draw.line([(ix1 + 20, iy1 + 54), (ix2 - 20, iy1 + 54)], fill=hex_rgba("#1e293b"), width=2)
+
+        f_term = ImageFont.truetype(str(ttf_path), 36)
+        y_cur = iy1 + 70
+        for segs, line_gap in rows:
+            cx = ix1 + 36
+            for txt, col in segs:
+                draw.text((cx, y_cur), txt, fill=hex_rgba(col), font=f_term)
+                cx += draw.textlength(txt, font=f_term)
+            y_cur += line_gap
+
+    nf_rows = [
+        ([(chr(0xF303), "#38bdf8"), ("~/Filide-Font  ", "#e2e8f0"), (chr(0xE725), "#fb923c"), ("main", "#fb923c")], 52),
+        ([(chr(0xF00C), "#34d399"), ("$ eza --icons (no space)", "#94a3b8")], 68),
+        ([(chr(0xF07B), "#38bdf8"), ("src/         ", "#e2e8f0"), (chr(0xF07B), "#38bdf8"), ("scripts/", "#e2e8f0")], 50),
+        ([(chr(0xF07B), "#38bdf8"), ("images/      ", "#e2e8f0"), (chr(0xF07B), "#38bdf8"), ("dist/", "#e2e8f0")], 50),
+        ([(chr(0xE73C), "#facc15"), ("build.py     ", "#e2e8f0"), (chr(0xE73C), "#facc15"), ("build_nf.py", "#e2e8f0")], 50),
+        ([(chr(0xE7A8), "#fb923c"), ("Cargo.toml   ", "#e2e8f0"), (chr(0xE628), "#38bdf8"), ("app.ts", "#e2e8f0")], 50),
+        ([(chr(0xF308), "#38bdf8"), ("Dockerfile   ", "#e2e8f0"), (chr(0xF023), "#fbbf24"), ("LICENSE", "#e2e8f0")], 68),
+        ([(chr(0xF06D), "#fb7185"), ("Chains:      ", "#94a3b8"), ("[" + chr(0xF07B) + chr(0xE725) + chr(0xE7A8) + chr(0xE628) + chr(0xF023) + chr(0xF013) + chr(0xF071) + chr(0xF00C) + "]", "#e2e8f0")], 52),
+        ([(chr(0xF0C2), "#7dd3fc"), ("Ideal for:   ", "#94a3b8"), ("IDE, GUI & spaced terminals", "#cbd5e1")], 48),
+    ]
+    nfm_rows = [
+        ([(chr(0xF303), "#38bdf8"), (" ~/Filide-Font  ", "#e2e8f0"), (chr(0xE725), "#fb923c"), (" main", "#fb923c")], 52),
+        ([(chr(0xF00C), "#34d399"), (" $ tmux / statusline (with space)", "#94a3b8")], 68),
+        ([(chr(0xF07B), "#38bdf8"), (" src/         ", "#e2e8f0"), (chr(0xF07B), "#38bdf8"), (" scripts/", "#e2e8f0")], 50),
+        ([(chr(0xF07B), "#38bdf8"), (" images/      ", "#e2e8f0"), (chr(0xF07B), "#38bdf8"), (" dist/", "#e2e8f0")], 50),
+        ([(chr(0xE73C), "#facc15"), (" build.py     ", "#e2e8f0"), (chr(0xE73C), "#facc15"), (" build_nf.py", "#e2e8f0")], 50),
+        ([(chr(0xE7A8), "#fb923c"), (" Cargo.toml   ", "#e2e8f0"), (chr(0xE628), "#38bdf8"), (" app.ts", "#e2e8f0")], 50),
+        ([(chr(0xF308), "#38bdf8"), (" Dockerfile   ", "#e2e8f0"), (chr(0xF023), "#fbbf24"), (" LICENSE", "#e2e8f0")], 68),
+        ([(chr(0xF06D), "#fb7185"), (" Chains:      ", "#94a3b8"), ("[" + chr(0xF07B) + chr(0xE725) + chr(0xE7A8) + chr(0xE628) + chr(0xF023) + chr(0xF013) + chr(0xF071) + chr(0xF00C) + "]", "#e2e8f0")], 52),
+        ([(chr(0xF0C2), "#7dd3fc"), (" Ideal for:   ", "#94a3b8"), ("strict wcwidth=1 terminals", "#cbd5e1")], 48),
+    ]
+
+    draw_terminal_card(pad_x, "#34d399", "FILIDE FONT NF", "1200 / 900  ·  Recommended", nf_ttf, nf_rows)
+    draw_terminal_card(pad_x + card_w + 40, "#818cf8", "FILIDE FONT NFM", "600 / 600  ·  Single-Cell", nfm_ttf, nfm_rows)
+
+    out_p = OUT_DIR / "nf-showcase.png"
+    img.save(out_p)
+    print(f"OK: {out_p} ({out_p.stat().st_size} bytes)")
+
+
 if __name__ == "__main__":
-    make_hero()
-    make_ligatures()
-    make_cursive()
-    make_code()
-    make_charset()
+    import sys
+    targets = set(sys.argv[1:])
+    funcs = {
+        "hero": make_hero,
+        "ligatures": make_ligatures,
+        "cursive": make_cursive,
+        "code": make_code,
+        "charset": make_charset,
+        "cjk": make_cjk,
+        "nf": make_nf,
+    }
+    if not targets:
+        for fn in funcs.values():
+            fn()
+    else:
+        for k, fn in funcs.items():
+            if k in targets:
+                fn()
