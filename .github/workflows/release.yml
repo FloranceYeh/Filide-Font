@@ -258,6 +258,7 @@ jobs:
 
           python3 - <<'PYEOF'
           import os
+          import re
           import textwrap
           from pathlib import Path
 
@@ -265,7 +266,29 @@ jobs:
           repo = os.environ["REPO"]
           base = f"https://github.com/{repo}/releases/download/{tag}"
 
-          body = textwrap.dedent(f"""
+          def extract_changelog(ver_tag: str) -> str:
+              cl_path = Path("CHANGELOG.md")
+              if not cl_path.exists():
+                  return ""
+              ver = ver_tag.lstrip("vV")
+              text = cl_path.read_text(encoding="utf-8")
+              pat = re.compile(
+                  rf"^## \[(?:v?{re.escape(ver)})\][^\n]*\n(.*?)(?=^## \[|\Z)",
+                  re.M | re.S,
+              )
+              m = pat.search(text)
+              if not m:
+                  return ""
+              return m.group(1).strip()
+
+          changelog_notes = extract_changelog(tag)
+          changelog_section = (
+              f"## 本版更新（{tag}）\n\n{changelog_notes}\n\n---\n\n"
+              if changelog_notes
+              else ""
+          )
+
+          body = changelog_section + textwrap.dedent(f"""
           ## 下载指南（按「做减法」选）
 
           最省心的方式：**先选最全的可变字体（VF）包**，不需要什么再往下减：
