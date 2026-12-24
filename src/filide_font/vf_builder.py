@@ -343,6 +343,13 @@ def _build_master_ttf(glyphs, ligs, tiles, out_path, *, wght, stroke_grid, slant
             + "  lookup vf_ss04_it_chain_off;\n"
             + "  lookup vf_ss04_it_liga_off;\n"
             + "} ss04;\n\n"
+            + "lookup vf_ss05_it_fi_off {\n"
+            + ("  sub liga_it_ffi by uni0066.cursive uni0066.cursive uni0069.cursive;\n" if "ffi" in it_lig_sorted else "")
+            + ("  sub liga_it_fi by uni0066.cursive uni0069.cursive;\n" if "fi" in it_lig_sorted else "")
+            + "} vf_ss05_it_fi_off;\n\n"
+            + "feature ss05 {\n"
+            + "  lookup vf_ss05_it_fi_off;\n"
+            + "} ss05;\n\n"
             + "feature ss03 {\n" + "\n".join(ss03_cur_rules) + "\n} ss03;\n"
         )
         # Also allow individual cv30-cv49 to revert .cursive -> .ss03

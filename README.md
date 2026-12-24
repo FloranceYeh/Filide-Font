@@ -2,7 +2,7 @@
 
 ![Filide Font Hero Banner](images/hero-banner.png)
 
-**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `38` 项 / 静态 `37` 项）。
+**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `39` 项 / 静态 `38` 项）。
 
 ## 视觉预览
 
@@ -116,7 +116,7 @@ FilideFont/
 - **字形总数**：
   - **静态字重（Regular / Italic 等）**：`1518`（`1176` 个 Unicode 字符［`1060` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
   - **可变字体（VF）**：`1372`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1372/1372]**）
-- **OpenType GSUB 特性**：VF `38` 项（含 `rvrn`）/ 静态 `37` 项（`calt`、`liga`、`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`）
+- **OpenType GSUB 特性**：VF `39` 项（含 `rvrn`）/ 静态 `38` 项（`calt`、`liga`、`zero`、`ss01`–`ss05`、`cv01`–`cv10`、`cv30`–`cv49`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 `8` 个命名实例
   - **`FeatureVariations` 默认启用手写斜体与连字**：当 `slnt` 处于 `-10..-5`（归一化 `-1.0..-0.5`）时，自动切换 `rvrn`（20 个手写小写字母）与 `liga`（手写连字及 `l`、`t`/`f` 无限链）
 - **静态字重（TTF + WOFF2）**：`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`LightItalic`、`Italic`、`BoldItalic`
@@ -177,6 +177,7 @@ FilideFont/
 | `ss02` | `a`、`g` | 双层 `a` 与双层 `g` | `uni0061.ss02`、`uni0067.ss02` |
 | `ss03` | `20` 个斜体字母与 `t`/`f` 链 | 关闭手写体并回退至标准斜倾字形，同时将字母连字切换为直立风格 `liga_up_*` | `*.ss03`、`liga_up_*` |
 | `ss04` | 全部字母连字 | 关闭所有斜体与直立字母连字（保留编程符号连字与手写字母外形） | 通用开关（Regular/Italic/VF） |
+| `ss05` | `fi`、`ffi` | 仅关闭 `fi` / `ffi` 连字并拆回独立 `f` + `i`（保留其他字母与编程连字） | 通用开关（Regular/Italic/VF） |
 | `cv01` | `0` | 空心零（复用 `ss01`） | `uni0030.plain` |
 | `cv02`–`cv03` | `a`、`g` | 双层 `a` / 双层 `g`（复用 `ss02`） | `uni0061.ss02`、`uni0067.ss02` |
 | `cv04` | `1` | 无底座极简 `1` | `uni0031.cv04` |

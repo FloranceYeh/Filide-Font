@@ -131,6 +131,7 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None, upright_ligs=N
     italic_liga_lookup = ""
     italic_liga_ref = ""
     italic_ss04_block = ""
+    italic_ss05_block = ""
     ss03_liga_rules = ""
     if italic_ligs:
         lines_it = []
@@ -199,6 +200,18 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None, upright_ligs=N
             + "  lookup ss04_it_liga_off;\n"
             + "} ss04;\n"
         )
+        ss05_it_fi = []
+        for seq in ("ffi", "fi"):
+            if seq in italic_ligs:
+                dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+                ss05_it_fi.append(f"  sub liga_it_{seq} by {dst};")
+        if ss05_it_fi:
+            italic_ss05_block = (
+                "\nlookup ss05_it_fi_off {\n" + "\n".join(ss05_it_fi) + "\n} ss05_it_fi_off;\n\n"
+                + "feature ss05 {\n"
+                + "  lookup ss05_it_fi_off;\n"
+                + "} ss05;\n"
+            )
         # When ss03 switches cursive Italic back to upright-oblique (and ss04 is off),
         # keep non-handwritten tf/ft/ff/tt/fi/ffi ligatures & t/f chain active.
         ss03_swap = [
@@ -265,6 +278,18 @@ def build_fea_code(lig_sorted, ss03_chars=None, italic_ligs=None, upright_ligs=N
             + "  lookup ss04_up_liga_off;\n"
             + "} ss04;\n"
         )
+        ss05_up_fi = []
+        for seq in ("ffi", "fi"):
+            if seq in upright_ligs:
+                dst = " ".join(f"uni{ord(c):04X}" for c in seq)
+                ss05_up_fi.append(f"  sub liga_up_{seq} by {dst};")
+        if ss05_up_fi:
+            italic_ss05_block = (
+                "\nlookup ss05_up_fi_off {\n" + "\n".join(ss05_up_fi) + "\n} ss05_up_fi_off;\n\n"
+                + "feature ss05 {\n"
+                + "  lookup ss05_up_fi_off;\n"
+                + "} ss05;\n"
+            )
     fea_code = f"""
 languagesystem DFLT dflt;
 languagesystem latn dflt;
@@ -463,6 +488,7 @@ feature cv10 {{
 }} cv10;
 
 {italic_ss04_block}
+{italic_ss05_block}
 feature ss03 {{
 {ss03_rules}{ss03_liga_rules}
 }} ss03;
