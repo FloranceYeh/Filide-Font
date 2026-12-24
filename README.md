@@ -52,6 +52,7 @@ FilideFont/
 │   ├── cjk-showcase.png
 │   └── nf-showcase.png
 ├── scripts/
+│   ├── build_interactive.py         # 交互式一问一答构建向导（推荐入口，零依赖，支持 --dry-run）
 │   ├── build.py                     # 统一构建入口（支持 --all/--nf/--nfm/--region/--cjk/--weights/--vf/--skip-base/--no-woff2）
 │   ├── verify.py                    # 自动化校验（版本、步宽、2×、gvar、WOFF2、HTML 同步与 28 组 uharfbuzz 连字回归）
 │   ├── package_release.py           # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 校验文件
@@ -455,7 +456,14 @@ Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/n
 
 ### 3. 构建命令
 
-`scripts/build.py` 统一入口参数说明（不传参数时默认仅构建基础版并自动同步预览 HTML；Windows 上将下方命令中的 `python3` 替换为 `python` 或 `py -3` 即可）：
+**推荐：交互式向导**（一问一答按需组合基础版 / CJK / NF / VF / `Filide Font Text`，确认前展示摘要与最终命令，零额外依赖）：
+
+```bash
+python3 scripts/build_interactive.py            # 交互式选择并执行构建
+python3 scripts/build_interactive.py --dry-run  # 仅预览最终命令，不实际构建
+```
+
+也可以直接调用 `scripts/build.py` 命令行参数；`scripts/build.py` 统一入口参数说明（不传参数时默认仅构建基础版并自动同步预览 HTML；Windows 上将下方命令中的 `python3` 替换为 `python` 或 `py -3` 即可）：
 
 | 参数 | 取值 / 类型 | 说明 |
 | :--- | :--- | :--- |
