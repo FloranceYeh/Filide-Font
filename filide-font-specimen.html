@@ -154,7 +154,7 @@
     details > summary { list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
     .summary-chevron { display: inline-block; transition: transform 0.18s ease; }
-    details[open] .summary-chevron { transform: rotate(90deg); }
+    details[open] > summary .summary-chevron { transform: rotate(90deg); }
     .preview-mode-btn.active {
       background: var(--accent);
       color: #ffffff;
@@ -370,38 +370,30 @@ if (width === 1200 && half !== 600) return false;
     </section>
 
     <!-- Collapsible Character Map -->
-    <details id="charsetSection" class="panel rounded-2xl overflow-hidden">
+    <details id="charsetSection" open class="panel rounded-2xl overflow-hidden">
       <summary class="px-4 sm:px-5 py-4 flex items-center justify-between gap-3 cursor-pointer select-none hover:opacity-85 transition">
         <div>
           <h2 id="charsetHeading" class="text-base font-semibold">完整字符集 (1287 字符)</h2>
-          <p class="text-xs mt-0.5" style="color: var(--muted);">支持按字符或码点（如 U+3010 / 2500）搜索；点击查看骨架比例、复制或下载 SVG</p>
+          <p class="text-xs mt-0.5" style="color: var(--muted);">按 Unicode 区块细分为 21 组，默认展开 A–Z；支持按字符或码点（如 U+3010 / 2500）搜索并自动展开匹配分组</p>
         </div>
         <span class="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full panel-soft" style="color: var(--muted);">
           <span class="summary-chevron text-[11px]">▸</span>
           <span>展开 / 收起</span>
         </span>
       </summary>
-      <div class="px-4 sm:px-5 pb-5 pt-3 border-t space-y-4" style="border-color: var(--border);">
-        <div class="flex flex-wrap gap-1.5" id="filterTabs">
-          <div class="relative flex items-center mr-1">
-            <input id="glyphSearch" type="text" placeholder="搜字符 / 码点..." class="w-36 sm:w-44 pl-2.5 pr-7 py-1.5 text-xs rounded-lg border outline-none" style="background: var(--panel-soft); border-color: var(--border); color: var(--fg);" />
+      <div class="px-4 sm:px-5 pb-5 pt-3 border-t space-y-3" style="border-color: var(--border);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex items-center">
+            <input id="glyphSearch" type="text" placeholder="搜字符 / 码点..." class="w-44 sm:w-56 pl-2.5 pr-7 py-1.5 text-xs rounded-lg border outline-none" style="background: var(--panel-soft); border-color: var(--border); color: var(--fg);" />
             <button id="glyphSearchClear" type="button" title="清除搜索" class="hidden absolute right-1.5 text-xs px-1 opacity-60 hover:opacity-100">✕</button>
           </div>
-          <button type="button" data-filter="all" class="tab-btn active px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">全部 (1287)</button>
-          <button type="button" data-filter="upper" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">A–Z</button>
-          <button type="button" data-filter="lower" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">a–z</button>
-          <button type="button" data-filter="digits" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">0–9</button>
-          <button type="button" data-filter="symbols" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">符号</button>
-          <button type="button" data-filter="latin_ext" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">拉丁扩展</button>
-          <button type="button" data-filter="greek" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">希腊</button>
-          <button type="button" data-filter="box" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">制表符</button>
-          <button type="button" data-filter="ext_sym" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">扩展符号</button>
-          <button type="button" data-filter="console_ui" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">Console UI</button>
-          <button type="button" data-filter="supsub" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">上/下标</button>
-          <button type="button" data-filter="braille" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">Braille</button>
-          <button type="button" data-filter="fullwidth" class="tab-btn px-3 py-1.5 text-xs rounded-lg border font-medium transition" style="border-color: var(--border);">全角 (116)</button>
+          <div class="flex items-center gap-1.5">
+            <button id="glyphExpandAll" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border font-medium transition hover:opacity-85" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">全部展开</button>
+            <button id="glyphCollapseAll" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border font-medium transition hover:opacity-85" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">全部收起</button>
+          </div>
         </div>
-      <div id="glyphGrid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2"></div>
+        <div class="flex flex-wrap gap-1.5" id="filterTabs"></div>
+        <div id="glyphGrid" class="space-y-2.5"></div>
       </div>
     </details>
 
@@ -1696,37 +1688,87 @@ if (width === 1200 && half !== 600) return false;
       });
     }
 
+    const GLYPH_GROUPS = [
+      { id: "upper", label: "A–Z 大写拉丁", range: "U+0041–005A", defaultOpen: true },
+      { id: "lower", label: "a–z 小写拉丁", range: "U+0061–007A" },
+      { id: "digits", label: "0–9 数字", range: "U+0030–0039" },
+      { id: "ascii_sym", label: "ASCII 标点与运算符", range: "U+0020–007E" },
+      { id: "latin1", label: "Latin-1 补充", range: "U+00A0–00FF" },
+      { id: "latin_ext_a", label: "Latin Extended-A", range: "U+0100–017F" },
+      { id: "greek", label: "希腊字母 Greek", range: "U+0391–03C9" },
+      { id: "cyrillic", label: "西里尔字母 Cyrillic", range: "U+0400–04FF" },
+      { id: "math_bb", label: "黑板粗体 Blackboard Bold", range: "ℕℤℚℝℂℙℍ" },
+      { id: "math", label: "数学 / 逻辑 / 集合 / 微积分", range: "U+2200–22FF" },
+      { id: "arrows", label: "箭头 Arrows", range: "U+2190–27FA" },
+      { id: "supsub", label: "上/下标", range: "U+2070–209F" },
+      { id: "currency", label: "货币符号", range: "U+20A0–20CF" },
+      { id: "typo", label: "排版标点与缩写", range: "U+2010–206F" },
+      { id: "ui_icons", label: "按键与 UI 符号", range: "U+2300–27BF" },
+      { id: "powerline", label: "Powerline / 进度条", range: "U+E0A0–EE0B" },
+      { id: "box", label: "Box Drawing 制表符", range: "U+2500–257F" },
+      { id: "block", label: "Block Elements 块元素", range: "U+2580–259F" },
+      { id: "geom", label: "几何图形", range: "U+25A0–25FF" },
+      { id: "braille", label: "Braille 盲文", range: "U+2800–28FF" },
+      { id: "fullwidth", label: "全角与中文标点", range: "U+3000–FFE5" },
+    ];
+    const openGroups = new Set(["upper"]);
+
     function classifyChar(ch) {
       const code = ch.charCodeAt(0);
-      if (code >= 65 && code <= 90) return "upper";
-      if (code >= 97 && code <= 122) return "lower";
-      if (code >= 48 && code <= 57) return "digits";
-      if (code < 128) return "symbols";
-      if (code >= 0x00C0 && code <= 0x017F) return "latin_ext";
+      if (code >= 0x41 && code <= 0x5A) return "upper";
+      if (code >= 0x61 && code <= 0x7A) return "lower";
+      if (code >= 0x30 && code <= 0x39) return "digits";
+      if (code < 0x80) return "ascii_sym";
+      if (code >= 0x00A0 && code <= 0x00FF) return "latin1";
+      if (code >= 0x0100 && code <= 0x017F) return "latin_ext_a";
       if (code >= 0x0391 && code <= 0x03C9) return "greek";
-      if (code === 0x3000 || (code >= 0x3001 && code <= 0x303F) || (code >= 0xFF01 && code <= 0xFF5E) || code === 0xFFE0 || code === 0xFFE1 || code === 0xFFE3 || code === 0xFFE5) return "fullwidth";
-      if (code >= 0x2800 && code <= 0x28FF) return "braille";
-      if ((code >= 0x2070 && code <= 0x209F) || code === 0x00B2 || code === 0x00B3 || code === 0x00B9) return "supsub";
+      if (code >= 0x0400 && code <= 0x04FF) return "cyrillic";
+      if (code === 0x2102 || code === 0x210D || code === 0x2115 || code === 0x2119 || code === 0x211A || code === 0x211D || code === 0x2124) return "math_bb";
+      if ((code >= 0x2190 && code <= 0x21FF) || (code >= 0x27F0 && code <= 0x27FF)) return "arrows";
+      if ((code >= 0x2200 && code <= 0x22FF) || code === 0x27E8 || code === 0x27E9) return "math";
+      if (code >= 0x2070 && code <= 0x209F) return "supsub";
+      if (code >= 0x20A0 && code <= 0x20CF) return "currency";
+      if ((code >= 0x2010 && code <= 0x206F) || code === 0x2116 || code === 0x2122) return "typo";
+      if ((code >= 0xE0A0 && code <= 0xE0BF) || (code >= 0xEE00 && code <= 0xEE0B)) return "powerline";
       if (code >= 0x2500 && code <= 0x257F) return "box";
-      if (
-        (code >= 0xE0A0 && code <= 0xE0BF) ||
-        (code >= 0xEE00 && code <= 0xEE0B) ||
-        (code >= 0x2580 && code <= 0x25FF) ||
-        (code >= 0x2300 && code <= 0x23FF) ||
-        (code >= 0x2610 && code <= 0x2612) ||
-        (code >= 0x2630 && code <= 0x2637) ||
-        (code >= 0x21A9 && code <= 0x21F3) ||
-        (code >= 0x24B6 && code <= 0x24EA) ||
-        code === 0x229C || code === 0x2299 || code === 0x2296 || code === 0x2298 ||
-        (code >= 0x2660 && code <= 0x266B) || code === 0x2699 || code === 0x26A0 || code === 0x26A1 ||
-        code === 0x276E || code === 0x276F || code === 0xFFFD
-      ) return "console_ui";
-      return "ext_sym";
+      if (code >= 0x2580 && code <= 0x259F) return "block";
+      if (code >= 0x25A0 && code <= 0x25FF) return "geom";
+      if (code >= 0x2800 && code <= 0x28FF) return "braille";
+      if (code === 0x3000 || (code >= 0x3001 && code <= 0x303F) || code === 0x30FB || (code >= 0xFF01 && code <= 0xFF5E) || code === 0xFFE0 || code === 0xFFE1 || code === 0xFFE3 || code === 0xFFE5) return "fullwidth";
+      return "ui_icons";
+    }
+
+    function renderFilterTabs(keys, groupCounts) {
+      const tabsEl = document.getElementById("filterTabs");
+      if (!tabsEl) return;
+      const items = [
+        `<button type="button" data-filter="all" class="tab-btn${state.filter === "all" ? " active" : ""} px-2.5 py-1 text-[11px] rounded-lg border font-medium transition" style="border-color: var(--border);">全部 (${keys.length})</button>`
+      ];
+      for (const g of GLYPH_GROUPS) {
+        const cnt = groupCounts[g.id] || 0;
+        if (!cnt) continue;
+        items.push(`<button type="button" data-filter="${g.id}" class="tab-btn${state.filter === g.id ? " active" : ""} px-2.5 py-1 text-[11px] rounded-lg border font-medium transition" style="border-color: var(--border);">${g.label.split(" ")[0]} (${cnt})</button>`);
+      }
+      tabsEl.innerHTML = items.join("");
+      tabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.getAttribute("data-filter");
+          if (state.filter !== "all") openGroups.add(state.filter);
+          renderGlyphGrid();
+        });
+      });
     }
 
     function renderGlyphGrid() {
-      const grid = document.getElementById("glyphGrid");
+      const container = document.getElementById("glyphGrid");
       const keys = Object.keys(GLYPHS).sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+      const groupCounts = {};
+      for (const ch of keys) {
+        const gid = classifyChar(ch);
+        groupCounts[gid] = (groupCounts[gid] || 0) + 1;
+      }
+      renderFilterTabs(keys, groupCounts);
+
       const q = (state.search || "").trim().toLowerCase();
       const qHex = q.replace(/^(u\+|0x)/, "");
       const filtered = keys.filter(ch => {
@@ -1737,23 +1779,27 @@ if (width === 1200 && half !== 600) return false;
         return ch.toLowerCase() === q || ch.includes(state.search.trim()) || hexRaw.includes(q) || (qHex && hexNum.includes(qHex));
       });
       state.visibleGlyphs = filtered;
+
       const chHeading = document.getElementById("charsetHeading");
       if (chHeading) {
         chHeading.textContent = q
           ? `完整字符集（匹配 ${filtered.length} / ${keys.length}）`
           : `完整字符集 (${keys.length} 字符)`;
       }
-      const allBtn = document.querySelector('#filterTabs button[data-filter="all"]');
-      if (allBtn) allBtn.textContent = `全部 (${keys.length})`;
-      const fwBtn = document.querySelector('#filterTabs button[data-filter="fullwidth"]');
-      if (fwBtn) fwBtn.textContent = `全角 (${keys.filter(c => classifyChar(c) === "fullwidth").length})`;
+
       const color = activeStrokeColor();
       if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs" style="color: var(--muted);">未找到匹配「${q.replace(/</g, "&lt;")}」的字符</div>`;
+        container.innerHTML = `<div class="py-10 text-center text-xs" style="color: var(--muted);">未找到匹配「${q.replace(/</g, "&lt;")}」的字符</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(ch => {
+      const buckets = {};
+      for (const ch of filtered) {
+        const gid = classifyChar(ch);
+        (buckets[gid] = buckets[gid] || []).push(ch);
+      }
+
+      const renderCards = (chars) => chars.map(ch => {
         const label = ch === " " ? "SPC" : ch.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const hex = GLYPHS[ch].hex;
         const svg = makeGlyphSvgString(ch, 26, 48, state.stroke, color, false);
@@ -1764,7 +1810,37 @@ if (width === 1200 && half !== 600) return false;
         </button>`;
       }).join("");
 
-      grid.querySelectorAll("button[data-char]").forEach(btn => {
+      const sections = [];
+      for (const g of GLYPH_GROUPS) {
+        const chars = buckets[g.id];
+        if (!chars || !chars.length) continue;
+        const isOpen = Boolean(q) || state.filter !== "all" || openGroups.has(g.id);
+        sections.push(`<details class="glyph-group rounded-xl overflow-hidden panel-soft" data-group="${g.id}"${isOpen ? " open" : ""}>
+          <summary class="px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:opacity-85 transition">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="summary-chevron text-[10px]" style="color: var(--muted);">▸</span>
+              <span class="text-xs font-semibold truncate">${g.label}</span>
+              <span class="hidden sm:inline text-[10px] font-mono opacity-60" style="color: var(--muted);">${g.range}</span>
+            </div>
+            <span class="shrink-0 text-[10px] font-mono px-2 py-0.5 rounded-full" style="background: var(--surface); border: 1px solid var(--border); color: var(--muted);">${chars.length}</span>
+          </summary>
+          <div class="p-3 pt-2 border-t grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2" style="border-color: var(--border); background: var(--surface);">
+            ${renderCards(chars)}
+          </div>
+        </details>`);
+      }
+      container.innerHTML = sections.join("");
+
+      container.querySelectorAll("details.glyph-group").forEach(el => {
+        el.addEventListener("toggle", () => {
+          if (q || state.filter !== "all") return;
+          const gid = el.getAttribute("data-group");
+          if (el.open) openGroups.add(gid);
+          else openGroups.delete(gid);
+        });
+      });
+
+      container.querySelectorAll("button[data-char]").forEach(btn => {
         btn.addEventListener("click", () => {
           const ch = decodeURIComponent(btn.getAttribute("data-char"));
           openInspector(ch);
@@ -1977,13 +2053,13 @@ if (width === 1200 && half !== 600) return false;
       copyText(buildFullLineSvg());
     });
 
-    document.querySelectorAll("#filterTabs .tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#filterTabs .tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.filter = btn.getAttribute("data-filter");
-        renderGlyphGrid();
-      });
+    document.getElementById("glyphExpandAll")?.addEventListener("click", () => {
+      GLYPH_GROUPS.forEach(g => openGroups.add(g.id));
+      document.querySelectorAll("#glyphGrid details.glyph-group").forEach(el => { el.open = true; });
+    });
+    document.getElementById("glyphCollapseAll")?.addEventListener("click", () => {
+      openGroups.clear();
+      document.querySelectorAll("#glyphGrid details.glyph-group").forEach(el => { el.open = false; });
     });
 
     document.getElementById("themeToggle").addEventListener("click", () => {
