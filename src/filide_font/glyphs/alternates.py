@@ -1,4 +1,4 @@
-"""OpenType stylistic alternate glyphs (zero, ss01, ss02, cv01-cv10)."""
+"""OpenType stylistic alternate glyphs (zero, cv01-cv11)."""
 
 import math
 from ..constants import BASELINE_Y, CAP_TOP, X_TOP, DESC_BOT, CX
@@ -22,12 +22,12 @@ def build_alternates():
         [(cx, 11.0), (cx, 11.0)],
     ]
 
-    # ss01 / cv01: Plain open zero (no slash, no dot)
+    # cv01: Plain open zero (no slash, no dot)
     alts["uni0030.plain"] = [
         list(zero_oval),
     ]
 
-    # ss02 / cv02: Double-story 'a' (circular top arch into vertical stem + rounded lower loop)
+    # cv02: Double-story 'a' (circular top arch into vertical stem + rounded lower loop)
     a_arch = carc(cx, X + 3.1, 3.1, 208, 360, 22) + [(cx + 3.1, B)]
     a_bowl = (
         [(cx + 3.1, 13.4), (5.3, 13.4)]
@@ -39,7 +39,7 @@ def build_alternates():
         a_bowl,
     ]
 
-    # ss02 / cv03: Double-story 'g' (compact upper bowl + ear + neck + rounded lower loop)
+    # cv03: Double-story 'g' (compact upper bowl + ear + neck + rounded lower loop)
     # Kept open enough at Bold 700 (stroke=2.4) so both counters remain clear.
     g_upper = carc(5.8, 11.6, 2.55, 0, 360, 28)
     g_ear = [(7.7, 9.8), (9.6, 9.2)]
@@ -101,6 +101,13 @@ def build_alternates():
             (cx + r_ast * math.cos(math.radians(a)), yc_ast + r_ast * math.sin(math.radians(a))),
         ]
         for a in (90, 30, 150)
+    ]
+
+    # cv11: Serifed uppercase 'I' (top/bottom horizontal bars)
+    alts["uni0049.cv11"] = [
+        [(3.2, C), (8.8, C)],
+        [(cx, C), (cx, B)],
+        [(3.2, B), (8.8, B)],
     ]
 
     return alts
