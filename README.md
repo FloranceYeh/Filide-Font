@@ -2,7 +2,7 @@
 
 ![Filide Font Hero Banner](images/hero-banner.png)
 
-**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**10 档静态字重（5 直立 + 5 斜体，TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `39` 项 / 静态 `38` 项）。
+**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**10 档静态字重（5 直立 + 5 斜体，TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `38` 项 / 静态 `37` 项）。
 
 ## 视觉预览
 
@@ -34,7 +34,7 @@
 
 ```text
 FilideFont/
-├── VERSION                          # 统一版本源（3.5.1）
+├── VERSION                          # 统一版本源（3.6.0）
 ├── README.md                        # 说明文档
 ├── CHANGELOG.md                     # 字体更新记录（Release 自动提取）
 ├── LICENSE                          # SIL Open Font License 1.1 (OFL-1.1) 许可证
@@ -86,19 +86,20 @@ FilideFont/
     ├── ttf_builder.py               # TrueType 轮廓转换与 OpenType GSUB 编译
     ├── vf_builder.py                # 可变字体（gvar / fvar / avar / FeatureVariations）构建
     ├── proof.py                     # 可选校对图渲染
-    ├── glyphs/                      # 1176 个 Unicode 字符字形（1060 半角 + 116 全角/中文标点）
+    ├── glyphs/                      # 1287 个 Unicode 字符字形（1171 半角 + 116 全角/中文标点）
     │   ├── letters_upper.py         # A–Z
     │   ├── letters_lower.py         # a–z
     │   ├── digits.py                # 0–9
     │   ├── symbols.py               # ASCII 标点与运算符
     │   ├── latin_ext.py             # Latin-1 与 Latin Extended-A（128/128）扩展字母
-    │   ├── symbols_ext.py           # 数学符号、箭头、基础制表符、希腊字母
+    │   ├── symbols_ext.py           # 数学/FP、黑板粗体、箭头、制表符、希腊字母（含 35 个补全字符）
     │   ├── console_ui.py            # Powerline、键盘/技术符号、方块、进度条、八卦符号
     │   ├── programming_ext.py       # Braille (256)、阴影块、单双线制表符、上/下标、Powerline Extra、几何图形与补全希腊字母
     │   ├── v23_ext.py               # UI/圆角四花色、数学逻辑补充、分数标点与剩余 70 个制表符
     │   ├── italic_cursive.py        # 20 个斜体手写小写字母（abdfhijklmnpqrtuvwxy）
     │   ├── fullwidth.py             # 116 个 2× 双倍宽度全角 ASCII 与 CJK 标点（advance = 1200）
-    │   └── alternates.py            # 11 个基础 OpenType 风格变体字形（zero / ss01–ss02 / cv01–cv10）
+    │   ├── cyrillic.py              # 76 个西里尔字母（俄语 66 + 乌克兰/白俄罗斯扩展 10）
+    │   └── alternates.py            # 12 个基础 OpenType 风格变体字形（zero / cv01–cv11）
     └── ligatures/                   # 173 组静态连字 + 28 个字母链式切片
         ├── helpers.py               # 紧凑排列、波浪、井号导轨等公共函数
         ├── base.py                  # 核心基础连字
@@ -113,11 +114,11 @@ FilideFont/
 ## 字体度量（Metrics）
 
 - **字体家族 / PostScript 名**：`Filide Font` / `FilideFont-Regular`
-- **版本**：`Version 3.510`（`VERSION`: `3.5.1`）
+- **版本**：`Version 3.600`（`VERSION`: `3.6.0`）
 - **字形总数**：
-  - **静态字重（Regular / Italic 等）**：`1518`（`1176` 个 Unicode 字符［`1060` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
-  - **可变字体（VF）**：`1538`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1538/1538]**）
-- **OpenType GSUB 特性**：VF `39` 项（含 `rvrn`）/ 静态 `38` 项（`calt`、`liga`、`zero`、`ss01`–`ss05`、`cv01`–`cv10`、`cv30`–`cv49`）
+  - **静态字重（Regular / Italic 等）**：`1630`（`1287` 个 Unicode 字符［`1171` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`12` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
+  - **可变字体（VF）**：`1650`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1650/1650]**）
+- **OpenType GSUB 特性**：VF `38` 项（含 `rvrn`）/ 静态 `37` 项（`calt`、`liga`、`zero`、`ss03`–`ss05`、`cv01`–`cv11`、`cv30`–`cv49`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 `8` 个命名实例
   - **`FeatureVariations` 默认启用手写斜体与连字**：当 `slnt` 处于 `-10..-5`（归一化 `-1.0..-0.5`）时，自动切换 `rvrn`（20 个手写小写字母）与 `liga`（手写连字及 `l`、`t`/`f` 无限链）
 - **静态字重（10 档，TTF + WOFF2）**：`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`LightItalic`、`Italic`、`MediumItalic`、`SemiBoldItalic`、`BoldItalic`
@@ -127,7 +128,7 @@ FilideFont/
 - **基础线宽**：逻辑网格 `1.6`（对应 `80` 字体单位，端点半径 `0.8`），统一采用圆头端点与圆角连接（`round` cap & join）
 - **孤立圆点**：直径为线宽的 **1.36×**（SVG 预览页中以实心圆渲染，TTF 中同步使用 `r × 1.36` 实心圆轮廓）
 
-## 字符集覆盖（1176 个字符）
+## 字符集覆盖（1287 个字符）
 
 - **完整满格核心终端块**：
   - **Box Drawing（`U+2500`–`U+257F`）**：**128 / 128**（含单线、双线、圆角、粗线、虚线、单双混排与细粗混排）
@@ -138,7 +139,7 @@ FilideFont/
   - 全角 ASCII `U+FF01`–`U+FF5E`（`94` 个）与货币/符号 `￠ ￡ ￣ ￥`（`U+FFE0/FFE1/FFE3/FFE5`）
   - `17` 个常用中文标点：`、 。 〈〉 《》 「」 『』 【】 〔〕 〖〗 ・`（其中 `【】` 采用实心饱满的东亚方头括号造型，且 `U+3000`–`U+303F` 在斜体下保持 `0°` 直立对齐）
 - **Console UI 与 Powerline**：Powerline 分隔符（`      `）及 Extra 圆角/斜切（`     `）、键盘与技术符号（`⌘ ⌥ ⌃ ⌄ ⌤ ⎋ ⏏ ⌫ ⌦ ⌨ ⏎ ⇧` 等）、方块与状态框、带圈符号、进度条与 Spinner、八卦符号、几何图形与统一圆角四花色（`♠ ♣ ♥ ♦`）。
-- **多语言与数学**：ASCII 95 字符、Latin-1 扩展、Latin Extended-A（`128/128`）、常用大小写希腊字母（35）、上/下标（32）、常用分数/货币/排版标点、数学/逻辑/集合运算符与补充箭头（含 `⇅ ≪ ≫ ∋ ⋅ ‚ „ ‴ ₩ ₹ ₽ ₺ ₫ ₴ ₿ ␣`）。
+- **多语言与数学**：ASCII 95 字符、Latin-1 扩展、Latin Extended-A（`128/128`）、完整大小写希腊字母（`49/49`）、西里尔字母 Cyrillic（`76`：俄语 `66` + 乌克兰/白俄罗斯扩展 `10`）、黑板粗体（`7/7`：`ℕℤℚℝℂℙℍ`）、上/下标（`29`）、货币/排版标点、逻辑/集合/微积分运算符与补充箭头（含 `∄ ∌ ⊄ ⊅ ⊔ ⊓ ≺ ≻ ∬ ∮ ∓ ⟶ ⟹ ⟺`）。
 
 ## 字形与连字设计亮点
 
@@ -174,19 +175,19 @@ FilideFont/
 | `liga` | 符号与字母 | 精确编程连字、手写斜体连字与直立字母连字（默认开启） | `147 + 26` 组连字 |
 | `rvrn` | `VF` `slnt -10..-5` | 在可变字体斜体区间自动启用 20 个手写体小写字母（强制生效） | `*.cursive` |
 | `zero` | `0` | 点状零（Dotted zero） | `uni0030.zero` |
-| `ss01` | `0` | 空心零（无斜杠无圆点） | `uni0030.plain` |
-| `ss02` | `a`、`g` | 双层 `a` 与双层 `g` | `uni0061.ss02`、`uni0067.ss02` |
 | `ss03` | `20` 个斜体字母与 `t`/`f` 链 | 关闭手写体并回退至标准斜倾字形，同时将字母连字切换为直立风格 `liga_up_*` | `*.ss03`、`liga_up_*` |
 | `ss04` | 全部字母连字 | 关闭所有斜体与直立字母连字（保留编程符号连字与手写字母外形） | 通用开关（Regular/Italic/VF） |
 | `ss05` | `fi`、`ffi` | 仅关闭 `fi` / `ffi` 连字并拆回独立 `f` + `i`（保留其他字母与编程连字） | 通用开关（Regular/Italic/VF） |
-| `cv01` | `0` | 空心零（复用 `ss01`） | `uni0030.plain` |
-| `cv02`–`cv03` | `a`、`g` | 双层 `a` / 双层 `g`（复用 `ss02`） | `uni0061.ss02`、`uni0067.ss02` |
+| `cv01` | `0` | 空心零（无斜杠无圆点） | `uni0030.plain` |
 | `cv04` | `1` | 无底座极简 `1` | `uni0031.cv04` |
-| `cv05` | `i` | 带衬线 `i` | `uni0069.cv05` |
-| `cv06` | `l` | 无底勾直竖 `l` | `uni006C.cv06` |
+| `cv09` | `3` | 平顶 `3` | `uni0033.cv09` |
 | `cv07` | `4` | 开口 `4` | `uni0034.cv07` |
 | `cv08` | `7` | 横杠 `7` | `uni0037.cv08` |
-| `cv09` | `3` | 平顶 `3` | `uni0033.cv09` |
+| `cv02` | `a` | 双层 `a` | `uni0061.ss02` |
+| `cv03` | `g` | 双层 `g` | `uni0067.ss02` |
+| `cv05` | `i` | 带衬线小写 `i` | `uni0069.cv05` |
+| `cv06` | `l` | 无底勾直竖 `l` | `uni006C.cv06` |
+| `cv11` | `I` | 带上下横线衬线大写 `I`（与 `cv05` 独立） | `uni0049.cv11` |
 | `cv10` | `*` | 居中数学星号（`y = 11.0`） | `uni002A.cv10` |
 | `cv30`–`cv49` | `abdfhijklmnpqrtuvwxy` | 逐字单独关闭对应斜体手写字母，回退为 `.ss03` 直版斜倾外形 | `cv30=a … cv49=y` |
 
@@ -299,7 +300,7 @@ style = "Italic"
 
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1176` 个字符与 `38` 项 OpenType `GSUB` 特性。
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1287` 个字符与 `37` 项 OpenType `GSUB` 特性。
 
 ### 轻量地区版（`--variant all`）
 
@@ -333,7 +334,7 @@ style = "Italic"
 
 ## Nerd Font 版本（NF / NFM）
 
-基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1176` 个基础字符与 `38` 项 OpenType `GSUB` 特性。
+基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1287` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
 
 | 字体名称 | 步宽 / 图标尺寸 | 适用场景 | 字形总数 | TTF / WOFF2 |
 | :--- | :--- | :--- | ---: | :--- |
@@ -512,8 +513,8 @@ python3 scripts/render_readme_images.py
 
 - 在顶部文本框输入任意代码、手写斜体词组或全角中文标点，实时观察连字、无限延伸与 **2× 全角布局网格**。
 - 通过滑块自由调节 **字号**、**线宽**、**字距**、**颜色**，并支持一键开关 **连字**、**斜体** 与 **网格参考线**。
-- 内置 **OpenType 特性** 交互开关栏（`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`），实时渲染真实变体字形轮廓，并支持 **重置** 与一键 **复制 CSS**（`font-feature-settings`）。
-- 支持按 **全角 / Console UI / 制表符 / 扩展符号 / 希腊 / 上下标 / Braille** 等分类快速筛选；点击任意字符或连字卡片可打开放大检查器（全角字符自动以 `2×` viewBox 渲染），并支持复制或下载单字 SVG。
+- 内置 **OpenType 特性** 交互开关栏（`zero`、`ss03`–`ss05`、`cv01`–`cv11`、`cv30`–`cv49`），按零与风格集、数字、字母、符号分组排序，实时渲染变体轮廓并支持 **重置** 与一键 **复制 CSS**（`font-feature-settings`）。
+- 字符目录细分为 **21 个可折叠分组**（默认仅展开 `A–Z`），支持按字符或码点实时搜索并自动展开匹配分组；点击任意字符或连字卡片可打开放大检查器（全角字符自动以 `2×` viewBox 渲染），并支持复制或下载单字 SVG。
 
 ## 更新记录
 
