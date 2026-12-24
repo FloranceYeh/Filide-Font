@@ -317,6 +317,70 @@ def main():
         else:
             print(f"{cli_log.skip_badge()} node not found; skipping specimen JS syntax check")
 
+    # 8. HarfBuzz OpenType shaping & ligature regression tests
+    try:
+        import uharfbuzz as hb  # type: ignore
+    except ImportError:
+        print(f"{cli_log.skip_badge()} uharfbuzz not installed; skipping shaping regression tests")
+    else:
+        hb_cases = [
+            # (filename, text, features, variations, expected_glyph_names)
+            ("FilideFont-Regular.ttf", "===", {}, None, ["liga_003D_003D_003D"]),
+            ("FilideFont-Regular.ttf", "====>", {}, None, ["equal_start", "equal_mid", "equal_mid", "equal_mid", "greater_e_end"]),
+            ("FilideFont-Regular.ttf", "----->", {}, None, ["hyphen_start", "hyphen_mid", "hyphen_mid", "hyphen_mid", "hyphen_mid", "greater_h_end"]),
+            ("FilideFont-Regular.ttf", "~~~", {}, None, ["tilde_tile", "tilde_tile", "tilde_tile"]),
+            ("FilideFont-Regular.ttf", "~/", {}, None, ["uni007E", "uni002F"]),
+            ("FilideFont-Regular.ttf", "->", {}, None, ["liga_002D_003E"]),
+            ("FilideFont-Regular.ttf", "->", {"ss04": 1}, None, ["liga_002D_003E"]),
+            ("FilideFont-Regular.ttf", "fi", {}, None, ["liga_up_fi"]),
+            ("FilideFont-Regular.ttf", "ffi", {}, None, ["liga_up_ffi"]),
+            ("FilideFont-Regular.ttf", "fi", {"ss05": 1}, None, ["uni0066", "uni0069"]),
+            ("FilideFont-Regular.ttf", "ffi", {"ss05": 1}, None, ["uni0066", "uni0066", "uni0069"]),
+            ("FilideFont-Regular.ttf", "ff", {"ss05": 1}, None, ["liga_up_f_tf_start", "liga_up_f_tf_end"]),
+            ("FilideFont-Regular.ttf", "fi", {"ss04": 1}, None, ["uni0066", "uni0069"]),
+            ("FilideFont-Regular.ttf", "0", {"zero": 1}, None, ["uni0030.zero"]),
+            ("FilideFont-Regular.ttf", "ftftf", {}, None, ["liga_up_f_tf_start", "liga_up_t_tf_mid", "liga_up_f_tf_mid", "liga_up_t_tf_mid", "liga_up_f_tf_end"]),
+            ("FilideFont-Italic.ttf", "allll", {}, None, ["liga_it_al", "liga_it_ll_open", "liga_it_l_end"]),
+            ("FilideFont-Italic.ttf", "fi", {}, None, ["liga_it_fi"]),
+            ("FilideFont-Italic.ttf", "fi", {"ss05": 1}, None, ["uni0066", "uni0069"]),
+            ("FilideFont-Italic.ttf", "fi", {"ss03": 1}, None, ["liga_up_fi"]),
+            ("FilideFont-Italic.ttf", "fi", {"ss03": 1, "ss05": 1}, None, ["uni0066.ss03", "uni0069.ss03"]),
+            ("FilideFont-Italic.ttf", "a", {"cv30": 1}, None, ["uni0061.ss03"]),
+            ("FilideFont-VF.ttf", "fi", {}, {"wght": 400, "slnt": 0}, ["liga_up_fi"]),
+            ("FilideFont-VF.ttf", "fi", {}, {"wght": 400, "slnt": -10}, ["liga_it_fi"]),
+            ("FilideFont-VF.ttf", "fi", {"ss05": 1}, {"wght": 400, "slnt": -10}, ["uni0066.cursive", "uni0069.cursive"]),
+            ("FilideFont-VF.ttf", "fi", {"ss03": 1, "ss05": 1}, {"wght": 400, "slnt": -10}, ["uni0066.ss03", "uni0069.ss03"]),
+            ("FilideFont-VF.ttf", "allll", {}, {"wght": 400, "slnt": -10}, ["liga_it_al", "liga_it_ll_open", "liga_it_l_end"]),
+            ("FilideFont-VF.ttf", "a", {}, {"wght": 400, "slnt": -10}, ["uni0061.cursive"]),
+            ("FilideFont-VF.ttf", "a", {"ss03": 1}, {"wght": 400, "slnt": -10}, ["uni0061.ss03"]),
+        ]
+        _hb_cache = {}
+        hb_ok = 0
+        for fname, text, feats, variations, expected in hb_cases:
+            fpath = DIST / fname
+            if not fpath.exists():
+                continue
+            if fname not in _hb_cache:
+                blob = hb.Blob.from_file_path(str(fpath))
+                face = hb.Face(blob)
+                gorder = TTFont(str(fpath)).getGlyphOrder()
+                _hb_cache[fname] = (face, gorder)
+            face, gorder = _hb_cache[fname]
+            font = hb.Font(face)
+            if variations:
+                font.set_variations(variations)
+            buf = hb.Buffer()
+            buf.add_str(text)
+            buf.guess_segment_properties()
+            hb.shape(font, buf, feats)
+            got = [gorder[info.codepoint] for info in buf.glyph_infos]
+            if got != expected:
+                fail(errors, f"HarfBuzz {fname} {text!r} f={feats} v={variations}: got {got}, expected {expected}")
+            else:
+                hb_ok += 1
+        if hb_ok == len(hb_cases):
+            ok(f"HarfBuzz shaping regression: {hb_ok}/{len(hb_cases)} passed (Regular, Italic, VF)")
+
     if errors:
         print(f"\n{cli_log.err(f'Verification FAILED with {len(errors)} error(s).')}")
         sys.exit(1)
