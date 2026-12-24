@@ -332,11 +332,9 @@ def build(base_glyphs):
     g["ŀ"] = shift_pl(base_glyphs["l"], -0.6, 0.0) + [[(8.4, 11.0), (8.4, 11.02)]]
 
     # Compact IJ / ij ligatures
-    g["Ĳ"] = [
-        [(3.2, C), (3.2, B)],
-        [(1.8, C), (4.6, C)],
-        [(1.8, B), (4.6, B)],
-        [(9.2, C), (9.2, 15.0)] + carc(7.0, 15.0, 2.2, 0, 180, 14),
+    g["Ĳ"] = [  # Derived from U with a clean bottom-left break (serifless I + curved J)
+        [(2.4, C), (2.4, 12.2)],
+        carc(6.0, 14.4, 3.6, 152, 0, 24) + [(9.6, C)],
     ]
     g["ĳ"] = [
         [(3.2, X), (3.2, B)],
