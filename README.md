@@ -34,6 +34,8 @@
 
 ```text
 FilideFont/
+├── Dockerfile                       # 免配环境 Docker 构建镜像（默认启动交互式向导）
+├── .dockerignore                    # Docker 构建忽略规则
 ├── VERSION                          # 统一版本源（3.6.0）
 ├── README.md                        # 说明文档
 ├── CHANGELOG.md                     # 字体更新记录（Release 自动提取）
@@ -353,7 +355,7 @@ style = "Italic"
 - **保留必须对齐的区块**：全角 CJK、制表符（`U+2500–U+257F`）、块元素（`U+2580–U+259F`）与盲文（`U+2800–U+28FF`）保持原有固定宽度。
 - **独立元信息**：家族名改为 **`Filide Font Text`**（PS 名 `FilideFontText-<weight>`），可与正式等宽 `Filide Font` 并存安装；设置 `OS/2.panose = (2, 3)`、`post.isFixedPitch = 0`，并保留 `gasp` v1 `{0xFFFF: 0x000F}`。
 
-```bash
+```shell
 # 先构建基础版，再生成比例宽度 Regular + WOFF2（输出到 dist/text/）
 python3 scripts/build.py
 python3 scripts/builders/build_text.py --weights Regular --woff2
@@ -391,13 +393,34 @@ GitHub Release 共发布 **17 个 ZIP**（**6 个独立 VF 包 + 11 个静态多
 - **`curl` / `unzip` / `7z`**（仅在拉取上游 CJK / Nerd Fonts 源字体时需要；Debian/Ubuntu：`sudo apt-get install -y p7zip-full`；Windows：`winget install 7zip.7zip`）
 - **Node.js** 18+（仅在手动修改 HTML 动态引擎并运行 `sync_overrides.mjs` 时需要）
 
-```bash
+```shell
 pip install -r requirements.txt
+```
+
+#### 使用 Docker（免配本地环境）
+
+仓库自带 `Dockerfile`，默认启动 `scripts/build_interactive.py` 交互向导；通过 `-v` 挂载 `dist/` 与 `sources/`，上游源字体只需下载一次，生成结果直接落回本地目录：
+
+```shell
+# 构建镜像
+docker build -t filide-font-builder .
+
+# 启动交互式构建向导
+docker run --rm -it \
+  -v "$(pwd)/dist:/app/dist" \
+  -v "$(pwd)/sources:/app/sources" \
+  filide-font-builder
+
+# 或直接指定命令行参数（例如全字重 + 可变字体）
+docker run --rm \
+  -v "$(pwd)/dist:/app/dist" \
+  -v "$(pwd)/sources:/app/sources" \
+  filide-font-builder python3 scripts/build.py --weights all --vf
 ```
 
 ### 2. 拉取上游源字体（构建 CJK / NF 版本前执行）
 
-```bash
+```shell
 # CJK 上游源字体（保存到 sources/，已加入 .gitignore）
 mkdir -p sources/rhr_jp sources/rhr_kr sources/nf_symbols
 curl -fsSL -o sources/WenYuanRoundedSCVF.ttf \
@@ -458,7 +481,7 @@ Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/n
 
 **推荐：交互式向导**（一问一答按需组合基础版 / CJK / NF / VF / `Filide Font Text`，确认前展示摘要与最终命令，零额外依赖）：
 
-```bash
+```shell
 python3 scripts/build_interactive.py            # 交互式选择并执行构建
 python3 scripts/build_interactive.py --dry-run  # 仅预览最终命令，不实际构建
 ```
@@ -477,7 +500,7 @@ python3 scripts/build_interactive.py --dry-run  # 仅预览最终命令，不实
 | `--all` | 开关 | 一键构建完整 Release 矩阵（基础版、`NF/NFM`、`SC/TC/JP/KR` 10 档 + `SC/TC` VF、`NF-CJK`）并打包 17 个 ZIP |
 | `--no-woff2` | 开关 | 跳过派生版 WOFF2 导出，加快本地构建 |
 
-```bash
+```shell
 # 基础版：可变字体、10 档静态字重（TTF + WOFF2）、JSON 元数据，并自动同步 filide-font-specimen.html
 python3 scripts/build.py
 
@@ -504,7 +527,7 @@ python3 scripts/tools/sync_specimen.py
 
 ### 4. 校验、打包与预览图
 
-```bash
+```shell
 # 自动化校验（版本元数据、步宽、gvar、WOFF2、字符块、HTML 同步及 28 组 uharfbuzz 连字回归）
 python3 scripts/verify.py
 

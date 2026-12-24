@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+dist/
+sources/
+images/
+**/__pycache__/
+*.py[cod]
+*.zip
+*.bundle
+*.sha256
+.DS_Store
