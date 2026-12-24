@@ -2,7 +2,7 @@
 
 ![Filide Font Hero Banner](images/hero-banner.png)
 
-**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**8 个静态字重（TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `39` 项 / 静态 `38` 项）。
+**Filide Font** 是一款圆头等宽编程字体（Rounded-Stroke Monospace），主打**富有创意的连字字形设计**与支持任意长度延伸、多符号混连的 **`_` / `-` / `=` / `~` 无限链式连字**，搭配 `147` 组编程连字、**手写斜体（Cursive Italic）** 与字母连字，以及完整的 Console UI / 制表符 / 盲文点阵覆盖。项目同时提供 **Variable Font（可变字体）**、**10 档静态字重（5 直立 + 5 斜体，TTF + WOFF2）** 和 **2:1 等宽 CJK 扩展版本（SC / TC / JP / KR 轻量版与全集版）**，内置真实的 OpenType `GSUB` 特性（VF `39` 项 / 静态 `38` 项）。
 
 ## 视觉预览
 
@@ -36,6 +36,7 @@
 FilideFont/
 ├── VERSION                          # 统一版本源（3.5.1）
 ├── README.md                        # 说明文档
+├── CHANGELOG.md                     # 字体更新记录（Release 自动提取）
 ├── LICENSE                          # SIL Open Font License 1.1 (OFL-1.1) 许可证
 ├── requirements.txt                 # Python 依赖清单
 ├── .gitignore                       # Git 忽略规则
@@ -52,7 +53,7 @@ FilideFont/
 │   └── nf-showcase.png
 ├── scripts/
 │   ├── build.py                     # 统一构建入口（支持 --all/--nf/--nfm/--region/--cjk/--weights/--vf/--skip-base/--no-woff2）
-│   ├── verify.py                    # 自动化校验（版本、步宽、全角 2×、gvar、WOFF2、字符块与 HTML 同步）
+│   ├── verify.py                    # 自动化校验（版本、步宽、2×、gvar、WOFF2、HTML 同步与 28 组 uharfbuzz 连字回归）
 │   ├── package_release.py           # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 校验文件
 │   ├── render_readme_images.py      # 从 dist/ 编译好的 TTF 直接渲染 README 2× Retina 展示图
 │   ├── builders/                    # 扩展字体子构建器
@@ -70,8 +71,8 @@ FilideFont/
 │   ├── FilideFont-Regular.{ttf,woff2}
 │   ├── FilideFont-Italic.{ttf,woff2}
 │   ├── weights/
-│   │   ├── ttf/                     # 8 个静态字重 TTF（Light..Bold + Italic）
-│   │   └── woff2/                   # 8 个静态字重 WOFF2（网页字体）
+│   │   ├── ttf/                     # 10 档静态字重 TTF（5 直立 + 5 斜体）
+│   │   └── woff2/                   # 10 档静态字重 WOFF2（网页字体）
 │   ├── {sc,tc,jp,kr}/               # 轻量地区版（FilideFont{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 │   ├── cjk-{sc,tc,jp,kr}/           # CJK 全集版（FilideFontCJK{SC,TC,JP,KR}-Regular.{ttf,woff2}）
 │   ├── {nf,nfm}/                    # Nerd Font 版（FilideFont{NF,NFM}-*.{ttf,woff2}）
@@ -115,11 +116,11 @@ FilideFont/
 - **版本**：`Version 3.510`（`VERSION`: `3.5.1`）
 - **字形总数**：
   - **静态字重（Regular / Italic 等）**：`1518`（`1176` 个 Unicode 字符［`1060` 半角 + `116` 全角］、`147` 个基础编程连字、`109` 个基础链式切片、`42` 个斜体手写连字与链切片、`12` 个直立字母连字与链切片、`11` 个基础风格变体、`20` 个 `.ss03` 斜体直版备选及 `.notdef`）
-  - **可变字体（VF）**：`1372`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1372/1372]**）
+  - **可变字体（VF）**：`1538`（额外包含 `20` 个 `.cursive` 变体字形，`gvar` 覆盖率 **100% [1538/1538]**）
 - **OpenType GSUB 特性**：VF `39` 项（含 `rvrn`）/ 静态 `38` 项（`calt`、`liga`、`zero`、`ss01`–`ss05`、`cv01`–`cv10`、`cv30`–`cv49`）
 - **可变字体轴**：`wght`（`300..700`，默认 `400`）× `slnt`（`-10..0`，默认 `0`），内置 `8` 个命名实例
   - **`FeatureVariations` 默认启用手写斜体与连字**：当 `slnt` 处于 `-10..-5`（归一化 `-1.0..-0.5`）时，自动切换 `rvrn`（20 个手写小写字母）与 `liga`（手写连字及 `l`、`t`/`f` 无限链）
-- **静态字重（TTF + WOFF2）**：`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`LightItalic`、`Italic`、`BoldItalic`
+- **静态字重（10 档，TTF + WOFF2）**：`Light`、`Regular`、`Medium`、`SemiBold`、`Bold`、`LightItalic`、`Italic`、`MediumItalic`、`SemiBoldItalic`、`BoldItalic`
 - **逻辑网格**：半角单字符 `12 × 24`（`advance = 600`），全角双倍宽 `24 × 24`（`advance = 1200`，`2.00×`）
 - **单位与行高**：`unitsPerEm = 1000`，`ascent = 820`，`descent = -230`，`lineGap = 150`
 - **大写高 / 小写 x 高**：`sCapHeight = 700`，`sxHeight = 450`
@@ -189,33 +190,116 @@ FilideFont/
 | `cv10` | `*` | 居中数学星号（`y = 11.0`） | `uni002A.cv10` |
 | `cv30`–`cv49` | `abdfhijklmnpqrtuvwxy` | 逐字单独关闭对应斜体手写字母，回退为 `.ss03` 直版斜倾外形 | `cv30=a … cv49=y` |
 
-在 VS Code 或 CSS 中启用示例：
-
-```json
-{
-  "editor.fontFamily": "'Filide Font', monospace",
-  "editor.fontLigatures": "'calt', 'liga', 'zero', 'cv05', 'cv06', 'cv08', 'cv10'"
-}
-```
+在 CSS 中启用示例：
 
 ```css
 code {
   font-family: "Filide Font", monospace;
   font-feature-settings: "zero" 1, "cv05" 1, "cv06" 1, "cv08" 1, "cv10" 1;
 }
-/* 若想关闭全部字母连字（保留编程符号连字）: */
+/* 仅关闭 fi / ffi 连字（保留其他字母与编程连字）: */
+.no-fi-lig {
+  font-feature-settings: "ss05" 1;
+}
+/* 关闭全部字母连字（保留编程符号连字）: */
 .no-letter-ligs {
   font-feature-settings: "ss04" 1;
 }
-/* 若想在斜体下关闭手写字母并回退至标准斜倾: */
+/* 斜体下关闭手写字母并回退至标准斜倾: */
 em.oblique {
   font-feature-settings: "ss03" 1;
 }
 ```
 
+### 常见编辑器 / 终端配置
+
+<details>
+<summary><b>VS Code</b></summary>
+
+```json
+{
+  "editor.fontFamily": "'Filide Font', monospace",
+  "editor.fontLigatures": "'calt', 'liga', 'zero', 'ss05', 'cv05', 'cv06', 'cv08', 'cv10'"
+}
+```
+如需关闭全部字母连字改为 `'ss04'`；如需斜体回退直版斜倾加上 `'ss03'`。
+
+</details>
+
+<details>
+<summary><b>JetBrains IDE（IntelliJ / PyCharm / GoLand 等）</b></summary>
+
+打开 `Settings → Editor → Font`：
+- Font 选择 `Filide Font`（或 `Filide Font NF SC`）
+- 勾选 **Enable ligatures**
+- 可在 **Typography Settings** 中按需切换字重与行高
+
+</details>
+
+<details>
+<summary><b>Ghostty</b></summary>
+
+```ini
+font-family = Filide Font NF SC
+font-size = 14
+font-feature = +zero
+font-feature = +ss05
+font-feature = +cv05
+font-feature = +cv06
+font-feature = +cv08
+font-feature = +cv10
+```
+
+</details>
+
+<details>
+<summary><b>WezTerm</b></summary>
+
+```lua
+local wezterm = require("wezterm")
+return {
+  font = wezterm.font("Filide Font NF SC", { weight = "Regular" }),
+  font_size = 14.0,
+  harfbuzz_features = { "calt=1", "liga=1", "zero=1", "ss05=1", "cv05=1", "cv06=1", "cv08=1", "cv10=1" },
+}
+```
+
+</details>
+
+<details>
+<summary><b>Kitty</b></summary>
+
+```conf
+font_family      Filide Font NF SC
+font_size        14.0
+font_features    FilideFont-Regular +zero +ss05 +cv05 +cv06 +cv08 +cv10
+font_features    FilideFont-Italic  +zero +ss05 +cv05 +cv06 +cv08 +cv10
+```
+
+</details>
+
+<details>
+<summary><b>Alacritty</b></summary>
+
+```toml
+[font]
+size = 14.0
+
+[font.normal]
+family = "Filide Font NF SC"
+style = "Regular"
+
+[font.italic]
+family = "Filide Font NF SC"
+style = "Italic"
+```
+> Alacritty 默认不启用编程连字与 OpenType 变体；如需连字与 `ss05`/`cv*` 开关，建议使用 Ghostty、WezTerm 或 Kitty。
+
+</details>
+
 ## CJK 扩展版本（SC / TC / JP / KR）
 
-在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1176` 个字符与 `37` 项 OpenType `GSUB` 特性。
+在保持轻量级拉丁/符号版（`scripts/build.py`）独立的前提下，可通过 `scripts/builders/build_cjk.py` 按地区构建 **1200 / 600（2:1）** 等宽 CJK 版本，全部保留 Filide 既有 `1176` 个字符与 `38` 项 OpenType `GSUB` 特性。
 
 ### 轻量地区版（`--variant all`）
 
@@ -249,7 +333,7 @@ em.oblique {
 
 ## Nerd Font 版本（NF / NFM）
 
-基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1176` 个基础字符与 `37` 项 OpenType `GSUB` 特性。
+基于 `fontTools` 从官方 [ryanoasis/nerd-fonts](https://github.com/ryanoasis/nerd-fonts)（`v3.5.1`）的 `SymbolsNerdFontMono-Regular.ttf` 合并 **`+10,594` 个开发者图标**，自动跳过与 Filide 重合的 `30` 个码位，完整保留全部 `1176` 个基础字符与 `38` 项 OpenType `GSUB` 特性。
 
 | 字体名称 | 步宽 / 图标尺寸 | 适用场景 | 字形总数 | TTF / WOFF2 |
 | :--- | :--- | :--- | ---: | :--- |
@@ -385,7 +469,7 @@ Expand-Archive -Path sources/NerdFontsSymbolsOnly.zip -DestinationPath sources/n
 | `--no-woff2` | 开关 | 跳过派生版 WOFF2 导出，加快本地构建 |
 
 ```bash
-# 基础版：可变字体、8 个静态字重（TTF + WOFF2）、JSON 元数据，并自动同步 filide-font-specimen.html
+# 基础版：可变字体、10 档静态字重（TTF + WOFF2）、JSON 元数据，并自动同步 filide-font-specimen.html
 python3 scripts/build.py
 
 # 统一入口（可组合 --nf/--nfm、--region、--cjk、--weights、--vf、--skip-base、--no-woff2）
@@ -412,7 +496,7 @@ python3 scripts/tools/sync_specimen.py
 ### 4. 校验、打包与预览图
 
 ```bash
-# 自动化校验（版本元数据、步宽、gvar 覆盖率、WOFF2 文件头、字符块完整性、HTML 同步）
+# 自动化校验（版本元数据、步宽、gvar、WOFF2、字符块、HTML 同步及 28 组 uharfbuzz 连字回归）
 python3 scripts/verify.py
 
 # 生成 Release 17 个 ZIP（6 VF + 11 静态，均含 LICENSE）及 .sha256 到 dist/release/
@@ -430,6 +514,10 @@ python3 scripts/render_readme_images.py
 - 通过滑块自由调节 **字号**、**线宽**、**字距**、**颜色**，并支持一键开关 **连字**、**斜体** 与 **网格参考线**。
 - 内置 **OpenType 特性** 交互开关栏（`zero`、`ss01`–`ss04`、`cv01`–`cv10`、`cv30`–`cv49`），实时渲染真实变体字形轮廓，并支持 **重置** 与一键 **复制 CSS**（`font-feature-settings`）。
 - 支持按 **全角 / Console UI / 制表符 / 扩展符号 / 希腊 / 上下标 / Braille** 等分类快速筛选；点击任意字符或连字卡片可打开放大检查器（全角字符自动以 `2×` viewBox 渲染），并支持复制或下载单字 SVG。
+
+## 更新记录
+
+完整字体更新记录见 **[CHANGELOG.md](CHANGELOG.md)**。
 
 ## 许可证与上游声明
 
